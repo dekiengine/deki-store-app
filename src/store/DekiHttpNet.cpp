@@ -2,8 +2,39 @@
 
 #include "DekiHttp.h"
 
+#ifdef _WIN32
+#include "WinHttpClient.h"
+#else
+#include "CurlHttpClient.h"
+#endif
+
 namespace Store
 {
+
+DekiHttpNet::DekiHttpNet()
+{
+    // In the editor, deki-http's automatic setup registered a client; a built
+    // game has one only if its boot scene sets one up, so the store brings
+    // the platform's own. (A Tactility build needs its own client still.)
+    if (DekiHttp::GetCurrent())
+    {
+        return;
+    }
+#ifdef _WIN32
+    m_Own = std::make_unique<DekiHttp::WinHttpClient>();
+#else
+    m_Own = std::make_unique<DekiHttp::CurlHttpClient>();
+#endif
+    DekiHttp::SetCurrent(m_Own.get());
+}
+
+DekiHttpNet::~DekiHttpNet()
+{
+    if (m_Own && DekiHttp::GetCurrent() == m_Own.get())
+    {
+        DekiHttp::SetCurrent(nullptr);
+    }
+}
 
 NetResponse DekiHttpNet::Get(const std::string& url, size_t maxBytes)
 {

@@ -2,6 +2,7 @@
   "lockVersion": 1,
   "packages": {
     "deki-2d": {
+      "description": "Sprites, text, animations, gradients, buttons, scrolling",
       "displayName": "deki-2d",
       "installedVersion": "0.40.0",
       "name": "deki-2d",
@@ -10,15 +11,31 @@
         "deki-rendering",
         "deki-input"
       ],
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-2d"
+    },
+    "deki-anbernic-boards": {
+      "description": "Build target for the Anbernic RG40XX H: builds a game for its stock firmware and installs it on the SD card or over Wi-Fi",
+      "displayName": "Anbernic Boards",
+      "installedVersion": "branch:0.41",
+      "name": "deki-anbernic-boards",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-input",
+        "deki-rendering"
+      ],
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-anbernic-boards"
     },
     "deki-desktop-integration": {
       "commit": "cd4df417bd188c9679077bfd29fa51f6b4d409ef",
+      "description": "Desktop platform memory and filesystem providers",
       "displayName": "deki-desktop-integration",
       "installedVersion": "0.40.0",
       "name": "deki-desktop-integration",
       "packageType": "deki_package",
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-desktop-integration"
     },
     "deki-http": {
       "description": "HTTP client facade with WinHTTP and curl backends",
@@ -31,24 +48,29 @@
     },
     "deki-input": {
       "commit": "2e4c00fb79ad3c47eb1e35f83873c7226651174a",
+      "description": "Input handling and collision detection",
       "displayName": "deki-input",
       "installedVersion": "0.40.0",
       "name": "deki-input",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-input"
     },
     "deki-rendering": {
       "commit": "2b5abbb6c3cb5c1aa89475e514859ead4cecbf86",
+      "description": "Core rendering system with camera and renderer components",
       "displayName": "deki-rendering",
       "installedVersion": "0.40.0",
       "name": "deki-rendering",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-rendering"
     },
     "deki-sdl3-integration": {
       "commit": "2515010867351c215c8351310d61bd98c202b856",
+      "description": "SDL3 display, input, and filesystem integration",
       "displayName": "deki-sdl3-integration",
       "installedVersion": "0.40.0",
       "name": "deki-sdl3-integration",
@@ -56,7 +78,8 @@
       "requires": [
         "deki-input"
       ],
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-sdl3-integration"
     }
   }
 }

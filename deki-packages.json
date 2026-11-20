@@ -4,6 +4,10 @@
       "editable": true,
       "version": "0.40.0"
     },
+    "deki-anbernic-boards": {
+      "editable": true,
+      "version": "branch:0.41"
+    },
     "deki-desktop-integration": {
       "version": "0.40.0"
     },

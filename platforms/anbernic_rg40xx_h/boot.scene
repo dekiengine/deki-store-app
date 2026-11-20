@@ -1,0 +1,106 @@
+{
+  "formatVersion": 1,
+  "objects": [
+    {
+      "active": true,
+      "children": [
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "panelHeight": 480,
+                "panelWidth": 640,
+                "scale": 0
+              },
+              "type": "DekiAnbernic::AnbernicDisplaySetup"
+            }
+          ],
+          "id": 600,
+          "name": "Anbernic Display",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {},
+              "type": "DekiAnbernic::AnbernicInputSetup"
+            }
+          ],
+          "id": 601,
+          "name": "Anbernic Input",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "card": 0,
+                "device": 0,
+                "initialVolume": 100,
+                "sampleRate": 48000
+              },
+              "type": "DekiAnbernic::AnbernicAudioSetup"
+            }
+          ],
+          "id": 602,
+          "name": "Anbernic Audio",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        }
+      ],
+      "components": [
+        {
+          "properties": {
+            "setupComponents": [
+              {
+                "id": 600,
+                "typeId": 1535423869
+              },
+              {
+                "id": 601,
+                "typeId": 2982312043
+              },
+              {
+                "id": 602,
+                "typeId": 3640240289
+              }
+            ]
+          },
+          "type": "Deki::PlatformSetupComponent"
+        }
+      ],
+      "id": 1,
+      "name": "Setup",
+      "transform": {
+        "rotation": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    }
+  ]
+}
