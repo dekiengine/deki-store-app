@@ -114,7 +114,7 @@ private:
     void ShowShelf(float deltaMs);
     void ShowHero(const Store::AppRow* row, float deltaMs);
     void ShowTiles(float deltaMs);
-    void ShowHints(const std::string& main);
+    void ShowHints();
     void ShowPage();
     void ShowToast(float deltaMs);
     void ShowGlow(Deki2D::GradientComponent* glow, const Store::AppRow* row, uint8_t shown[3]);
@@ -136,7 +136,6 @@ private:
     void Select(int index);
     void Open(int index);
     void Back();
-    void PressMain();
     void Press(int button);
 
     std::vector<Store::AppRow> VisibleRows() const;
@@ -168,19 +167,13 @@ private:
     Deki2D::TextComponent* m_Kind = nullptr;
     Deki2D::TextComponent* m_Name = nullptr;
     Deki2D::TextComponent* m_Summary = nullptr;
-    Deki2D::TextComponent* m_Facts = nullptr;
-    Button m_Main;
-    Button m_More;
 
     std::vector<Tile> m_Tiles;
     Deki2D::ShapeComponent* m_TileRing = nullptr;
     float m_TileScroll = 0;       // where the row is going, in pixels
     float m_TileScrollShown = 0;  // where it is, easing there
 
-    Deki::Object* m_Hints = nullptr;
-    Hint m_HintMain;
-    Hint m_HintMore;
-    std::string m_HintShown;
+    Deki::Object* m_Hints = nullptr;  // the buttons' names along the foot
 
     Deki2D::GradientComponent* m_PageGlow = nullptr;
     uint8_t m_PageGlowShown[3] = {};

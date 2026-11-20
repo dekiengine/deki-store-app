@@ -34,14 +34,11 @@ constexpr float kTabW[4] = { 17.0f, 35.0f, 28.0f, 48.0f };
 constexpr float kBarY = 26.0f;
 constexpr float kBarW = 12.0f;
 
-// The app picked, over its picture: what it is, its name, what it does, and
-// its buttons.
+// The app picked, over its picture: what it is, its name and what it does.
 constexpr float kKindY = 44.0f;
 constexpr float kNameY = 56.0f;
 constexpr float kSummaryY = 88.0f;
 constexpr float kSummaryW = 196.0f;
-constexpr float kButtonY = 122.0f;
-constexpr float kButtonH = 22.0f;
 
 // The row of pictures along the foot. The one picked is larger; their feet
 // line up.
@@ -136,12 +133,6 @@ std::string ShortName(const std::string& name)
 {
     const size_t space = name.find(' ');
     return name.size() > 14 && space != std::string::npos ? name.substr(space + 1) : name;
-}
-
-// About how wide a label is in the small bold text, for a button that fits it.
-float LabelWidth(const std::string& label)
-{
-    return 5.6f * static_cast<float>(label.size());
 }
 
 std::string SizeText(uint32_t bytes)
@@ -414,20 +405,14 @@ void StoreApp::BuildShelf()
         m_Heroes[i]->GetOwner()->SetActive(false);
     }
 
-    // What it is and its buttons, on the dark left of the picture.
+    // What it is, on the dark left of the picture. Everything else is on its
+    // page, which pressing it opens.
     m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
     m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, 200, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
     Deki2D::TextComponent* hero = heroText.Get() ? heroText.Get() : largeText.Get();
     m_Name = MakeText(m_Info, hero, kMargin, kNameY, 240, 30, kText, Deki2D::TextAlign::Left, 4);
     m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kSummaryW, 28, kSoft, Deki2D::TextAlign::Left, 4);
     m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
-    m_Main = MakeButton(m_Info, kMargin, kButtonY, 64, kButtonH, 5);
-    m_More = MakeButton(m_Info, kMargin + 70, kButtonY, kButtonH, kButtonH, 5);
-    m_More.back->color = kButton;
-    m_More.label->SetColor(kText);
-    m_More.label->SetText("...");
-    m_Facts =
-        MakeText(m_Info, smallText.Get(), kMargin + 100, kButtonY, 150, kButtonH, kDim, Deki2D::TextAlign::Left, 4);
 
     // The row of pictures, each made at the top left and moved as a whole.
     m_Tiles.resize(kTileSlots);
@@ -443,9 +428,11 @@ void StoreApp::BuildShelf()
 
     // The buttons' names along the foot.
     m_Hints = MakeGroup("Hints", m_Shelf, kWidth / 2, kHeight / 2);
-    m_HintMain = MakeHint(m_Hints, "A", kHintH, 4);
-    m_HintMore = MakeHint(m_Hints, "Y", kHintH, 4);
-    m_HintMore.label->SetText("Details");
+    const Hint open = MakeHint(m_Hints, "A", kHintH, 4);
+    open.label->SetText("Open");
+    Place(open.key->GetOwner(), kMargin + kHintH / 2, kHintY + kHintH / 2);
+    Place(open.letter->GetOwner(), kMargin + kHintH / 2, kHintY + kHintH / 2);
+    Place(open.label->GetOwner(), kMargin + kHintH + 4 + 30, kHintY + kHintH / 2);
     const Hint left = MakeHint(m_Hints, "L", 14, 4);
     const Hint right = MakeHint(m_Hints, "R", 14, 4);
     Place(left.key->GetOwner(), kWidth - kMargin - 64 + 7, kHintY + kHintH / 2);
@@ -766,32 +753,10 @@ void StoreApp::ShowTiles(float deltaMs)
     SetShown(m_TileRing->GetOwner(), ring);
 }
 
-void StoreApp::ShowHints(const std::string& main)
+void StoreApp::ShowHints()
 {
     // For buttons only: a finger needs none, and a message takes their place.
-    const bool shown = !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive();
-    SetShown(m_Hints, shown);
-    if (!shown || main == m_HintShown)
-    {
-        return;
-    }
-    m_HintShown = main;
-    // When A only opens the page, as Y does, Y alone is named.
-    const bool both = main != "Details";
-    for (Deki::Object* object :
-         { m_HintMain.key->GetOwner(), m_HintMain.letter->GetOwner(), m_HintMain.label->GetOwner() })
-    {
-        SetShown(object, both);
-    }
-    m_HintMain.label->SetText(main);
-    const float keyX = kMargin + kHintH / 2;
-    Place(m_HintMain.key->GetOwner(), keyX, kHintY + kHintH / 2);
-    Place(m_HintMain.letter->GetOwner(), keyX, kHintY + kHintH / 2);
-    Place(m_HintMain.label->GetOwner(), kMargin + kHintH + 4 + 30, kHintY + kHintH / 2);
-    const float moreX = both ? kMargin + kHintH + 4 + LabelWidth(main) + 16 : kMargin;
-    Place(m_HintMore.key->GetOwner(), moreX + kHintH / 2, kHintY + kHintH / 2);
-    Place(m_HintMore.letter->GetOwner(), moreX + kHintH / 2, kHintY + kHintH / 2);
-    Place(m_HintMore.label->GetOwner(), moreX + kHintH + 4 + 30, kHintY + kHintH / 2);
+    SetShown(m_Hints, !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive());
 }
 
 void StoreApp::ShowShelf(float deltaMs)
@@ -803,9 +768,9 @@ void StoreApp::ShowShelf(float deltaMs)
     ShowTiles(deltaMs);
     SetShown(m_Info, row != nullptr);
 
+    ShowHints();
     if (!row)
     {
-        ShowHints("");
         if (!m_Model->HasCatalog())
         {
             SetText(m_Empty, m_Model->Refreshing() ? "Getting the store..." : "The store could not be reached.");
@@ -819,7 +784,16 @@ void StoreApp::ShowShelf(float deltaMs)
     SetText(m_Empty, "");
 
     // What it is: the kind, or where it stands on this device.
-    if (row->state == Store::AppState::UpdateAvailable)
+    const Store::JobStatus job = m_Model->Job();
+    if (m_Model->Busy() && job.appId == row->id)
+    {
+        SetText(m_Kind, job.stage == Store::JobStage::Downloading  ? "DOWNLOADING " + std::to_string(Percent(job)) + "%"
+                        : job.stage == Store::JobStage::Checking   ? "CHECKING"
+                        : job.stage == Store::JobStage::Installing ? "INSTALLING"
+                                                                   : "REMOVING");
+        m_Kind->SetColor(kAccentLight);
+    }
+    else if (row->state == Store::AppState::UpdateAvailable)
     {
         SetText(m_Kind, "UPDATE READY");
         m_Kind->SetColor(kAccentLight);
@@ -841,65 +815,6 @@ void StoreApp::ShowShelf(float deltaMs)
     }
     SetText(m_Name, OneLine(row->name, 16));
     SetText(m_Summary, OneLine(row->summary, 70));
-    std::string facts = row->isGame ? "Game" : "App";
-    if (!row->version.empty())
-    {
-        facts += "   " + row->version;
-    }
-    if (row->sizeBytes > 0)
-    {
-        facts += "   " + SizeText(row->sizeBytes);
-    }
-    SetText(m_Facts, facts);
-
-    // The main button: Get is white, Update blue, the rest quiet. While its
-    // app downloads it fills up and stops the download.
-    const Store::JobStatus job = m_Model->Job();
-    const bool working = m_Model->Busy() && job.appId == row->id;
-    const bool downloading = working && job.stage == Store::JobStage::Downloading;
-    std::string label = "Installed";
-    std::string hint = "Details";
-    Deki::Color back = kButton;
-    Deki::Color ink = kSoft;
-    if (working)
-    {
-        label = downloading                              ? (job.total > 0 ? std::to_string(Percent(job)) + "%" : "...")
-                : job.stage == Store::JobStage::Checking ? "Checking"
-                : job.stage == Store::JobStage::Installing ? "Installing"
-                                                           : "Removing";
-        hint = downloading ? "Stop" : "Details";
-    }
-    else if (row->state == Store::AppState::Available)
-    {
-        label = "Get";
-        hint = "Get";
-        back = kLight;
-        ink = kInk;
-    }
-    else if (row->state == Store::AppState::UpdateAvailable)
-    {
-        label = "Update";
-        hint = "Update";
-        back = kAccent;
-        ink = kText;
-    }
-    SetText(m_Main.label, label);
-    m_Main.label->SetColor(ink);
-    m_Main.back->color = back;
-    Resize(m_Main, kMargin, std::max(60.0f, LabelWidth(label) + 28));
-    const float moreX = kMargin + m_Main.w + 6;
-    Resize(m_More, moreX, kButtonH);
-    Place(m_Facts->GetOwner(), moreX + kButtonH + 10 + 75, kButtonY + kButtonH / 2);
-    const bool fill = downloading && job.total > 0;
-    SetShown(m_Main.fill->GetOwner(), fill);
-    if (fill)
-    {
-        const float done = std::max(m_Main.h, m_Main.w * static_cast<float>(job.received) / job.total);
-        m_Main.fill->color = Mixed(kAccent, 0.55f);
-        m_Main.fill->SetSize(done / kPixelsPerMeter, m_Main.h / kPixelsPerMeter);
-        Place(m_Main.fill->GetOwner(), m_Main.x + done / 2, m_Main.y + m_Main.h / 2);
-    }
-    ShowHints(hint);
 }
 
 void StoreApp::ShowPage()
@@ -1171,32 +1086,6 @@ void StoreApp::Back()
     m_ConfirmRemove = false;
 }
 
-void StoreApp::PressMain()
-{
-    // Get and Update start at once; the rest is on the app's page, where
-    // removing asks first.
-    if (m_Rows.empty())
-    {
-        return;
-    }
-    const Store::AppRow& row = m_Rows[m_Selected];
-    const Store::JobStatus job = m_Model->Job();
-    if (m_Model->Busy() && job.appId == row.id)
-    {
-        if (job.stage == Store::JobStage::Downloading)
-        {
-            m_Model->Cancel();
-        }
-        return;
-    }
-    if (row.state == Store::AppState::Available || row.state == Store::AppState::UpdateAvailable)
-    {
-        m_Model->Install(row.id);
-        return;
-    }
-    Open(m_Selected);
-}
-
 void StoreApp::Press(int button)
 {
     const Store::AppRow row = PageRow();
@@ -1278,10 +1167,6 @@ void StoreApp::OnKey(uint32_t key)
     }
     else if (key == Keys::Enter || key == Keys::Space)
     {
-        PressMain();
-    }
-    else if (key == Keys::Tab)
-    {
         Open(m_Selected);
     }
     else if (key == Keys::Backspace)
@@ -1347,13 +1232,9 @@ void StoreApp::OnTap(float x, float y)
     {
         return;
     }
-    if (inside(m_Main))
+    if (y >= kKindY - 4 && y < kSummaryY + 32 && x < kMargin + 240)
     {
-        PressMain();
-    }
-    else if (inside(m_More))
-    {
-        Open(m_Selected);
+        Open(m_Selected);  // the picked app's name
     }
     else if (y >= kTilesBottom - kBigH - 4 && y < kTilesBottom + 4)
     {
