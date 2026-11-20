@@ -5,9 +5,11 @@
 
 #include "GradientComponent.h"
 #include "IDekiInput.h"
+#include "KeyboardComponent.h"
 #include "ShapeComponent.h"
 #include "SpriteComponent.h"
 #include "TextComponent.h"
+#include "TextareaComponent.h"
 
 #include "store/AnbernicInstall.h"
 #include "store/DekiHttpNet.h"
@@ -39,6 +41,13 @@ public:
     Deki::ObjectRef<Deki2D::TextComponent> largeText;
     DEKI_EXPORT
     Deki::ObjectRef<Deki2D::TextComponent> heroText;
+
+    // The search: a text box in the scene, and the keyboard on the screen
+    // that types into it. In the scene so the editor makes their parts.
+    DEKI_EXPORT
+    Deki::ObjectRef<Deki2D::TextareaComponent> searchBox;
+    DEKI_EXPORT
+    Deki::ObjectRef<Deki2D::KeyboardComponent> keyboard;
 
     ~StoreApp() override;
 
@@ -108,13 +117,17 @@ private:
     void BuildHeader();
     void BuildShelf();
     void BuildPage();
+    void BuildSearch();
+    void UseFont(Deki2D::TextComponent* text, Deki2D::TextComponent* size) const;
 
     // Showing what is.
     void ShowHeader(float deltaMs);
     void ShowShelf(float deltaMs);
     void ShowHero(const Store::AppRow* row, float deltaMs);
+    void ShowName(const std::string& name);
     void ShowTiles(float deltaMs);
     void ShowHints();
+    void ShowSearch(float deltaMs);
     void ShowPage();
     void ShowToast(float deltaMs);
     void ShowGlow(Deki2D::GradientComponent* glow, const Store::AppRow* row, uint8_t shown[3]);
@@ -137,6 +150,9 @@ private:
     void Open(int index);
     void Back();
     void Press(int button);
+    void StartTyping();
+    void StopTyping();
+    void ClearSearch();
 
     std::vector<Store::AppRow> VisibleRows() const;
     Store::AppRow PageRow() const;
@@ -152,7 +168,6 @@ private:
     Deki::Object* m_Root = nullptr;
     Deki::Object* m_Shelf = nullptr;
     Deki::Object* m_Page = nullptr;
-    Deki2D::TextComponent* m_Device = nullptr;
     Deki2D::TextComponent* m_TabTexts[4] = {};
     Deki2D::ShapeComponent* m_TabBar = nullptr;  // under the tab picked
     Deki2D::TextComponent* m_Empty = nullptr;
@@ -169,6 +184,8 @@ private:
     Deki2D::TextComponent* m_Kind = nullptr;
     Deki2D::TextComponent* m_Name = nullptr;
     Deki2D::TextComponent* m_Summary = nullptr;
+    std::string m_NameShown;  // the app name the name text was fitted for
+    int m_NameLines = 1;      // the lines it takes, one or two
 
     std::vector<Tile> m_Tiles;
     Deki2D::ShapeComponent* m_TileRing = nullptr;
@@ -176,6 +193,20 @@ private:
     float m_TileScrollShown = 0;  // where it is, easing there
 
     Deki::Object* m_Hints = nullptr;  // the buttons' names along the foot
+    Deki::Object* m_TabsHint = nullptr;
+    Deki::Object* m_ClearHint = nullptr;
+
+    // The search. Its box sits small at the top right; while typing or
+    // showing what was found it takes the whole top bar, and the keyboard
+    // slides up over the foot of the shelf.
+    std::string m_Search;  // what the shelf is narrowed to, or empty
+    bool m_Typing = false;
+    bool m_FocusKeys = false;  // give the keyboard the focus next frame
+    float m_KeysShown = 0;     // 0 the keyboard is down, 1 up, easing between
+    Deki::Object* m_Keys = nullptr;
+    Deki2D::ShapeComponent* m_KeysBack = nullptr;
+    uint32_t m_Frame = 0;
+    uint32_t m_StoppedFrame = 0;  // keys in the frame typing stopped are the keyboard's
 
     Deki2D::GradientComponent* m_PageGlow = nullptr;
     uint8_t m_PageGlowShown[3] = {};
@@ -196,7 +227,7 @@ private:
     std::string m_ToastShown;  // the message the toast shows
     float m_ToastMs = 0;       // how long it has shown it
 
-    std::vector<Store::AppRow> m_Rows;  // this frame's, for the tab picked
+    std::vector<Store::AppRow> m_Rows;  // this frame's, for the tab picked or the search
     Tab m_Tab = Tab::All;
     int m_Selected = 0;
     float m_BarX = -1;        // where the tab's bar is, easing to the tab picked

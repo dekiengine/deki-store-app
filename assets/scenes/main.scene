@@ -264,8 +264,10 @@
               "properties": {
                 "bodyText": 4,
                 "heroText": 22,
+                "keyboard": 26,
                 "labelText": 17,
                 "largeText": 13,
+                "searchBox": 25,
                 "smallText": 7,
                 "titleText": 9
               },
@@ -274,6 +276,1512 @@
           ],
           "id": 10,
           "name": "Store",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#222630FF",
+                    "cornerRadius": 0.4000000059604645,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "kind": "Rectangle",
+                    "lineWidth": 0.0,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 10.0
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 38,
+              "name": "Box",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Left",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da8bb8-2675-be2f-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "",
+                    "verticalAlign": "Middle",
+                    "width": 8.949999809265137
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 39,
+              "name": "Text",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Left",
+                    "alphaMode": "Blend",
+                    "color": "#8C92A0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "Type here",
+                    "verticalAlign": "Middle",
+                    "width": 8.949999809265137
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 40,
+              "name": "Placeholder",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#408CFFFF",
+                    "cornerRadius": 0.0,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 1.0500000715255737,
+                    "ignoreClip": false,
+                    "kind": "Rectangle",
+                    "lineWidth": 0.0,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 0.11999999731779099
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 41,
+              "name": "Cursor",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -4.414999961853027,
+                "y": 0.0
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#FFC840FF",
+                    "cornerRadius": 0.6000000238418579,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 2.2750000953674316,
+                    "ignoreClip": false,
+                    "kind": "Rectangle",
+                    "lineWidth": 0.14000000059604645,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 10.524999618530273
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 42,
+              "name": "Focus",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            }
+          ],
+          "components": [
+            {
+              "properties": {
+                "height": 1.75,
+                "inputCollider": 25,
+                "isEnabled": true,
+                "maxLength": 32,
+                "oneLine": true,
+                "password": false,
+                "placeholder": "Type here",
+                "text": "",
+                "width": 10.0
+              },
+              "type": "Deki2D::TextareaComponent"
+            },
+            {
+              "properties": {
+                "consumeInput": true,
+                "height": 1.75,
+                "paddingBottom": 0.0,
+                "paddingLeft": 0.0,
+                "paddingRight": 0.0,
+                "paddingTop": 0.0,
+                "width": 10.0
+              },
+              "type": "DekiInput::InputCollider"
+            }
+          ],
+          "id": 25,
+          "name": "SearchBox",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#3A3F4BFF",
+                    "cornerRadius": 0.0,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 7.0,
+                    "ignoreClip": false,
+                    "kind": "Custom",
+                    "lineWidth": 0.0,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 19.0
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 43,
+              "name": "Caps",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#222630FF",
+                    "cornerRadius": 0.0,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 7.0,
+                    "ignoreClip": false,
+                    "kind": "Custom",
+                    "lineWidth": 0.0,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 19.0
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 44,
+              "name": "Specials",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "alphaMode": "Blend",
+                    "color": "#408CFFAA",
+                    "cornerRadius": 0.0,
+                    "direction": "Down",
+                    "endAngle": 6.2831854820251465,
+                    "height": 4.0,
+                    "ignoreClip": false,
+                    "kind": "Rectangle",
+                    "lineWidth": 0.0,
+                    "pixelSnap": true,
+                    "roundCaps": false,
+                    "sortingOrder": 0,
+                    "startAngle": 0.0,
+                    "width": 4.0
+                  },
+                  "type": "Deki2D::ShapeComponent"
+                }
+              ],
+              "id": 45,
+              "name": "Press",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "q",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 46,
+              "name": "Key0",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -8.550000190734863,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "w",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 47,
+              "name": "Key1",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -6.650000095367432,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "e",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 48,
+              "name": "Key2",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -4.75,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "r",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 49,
+              "name": "Key3",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -2.8499996662139893,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "t",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 50,
+              "name": "Key4",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -0.9499997496604919,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "y",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 51,
+              "name": "Key5",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.9500002264976501,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "u",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 52,
+              "name": "Key6",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 2.8500001430511475,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "i",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 53,
+              "name": "Key7",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 4.75,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "o",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 54,
+              "name": "Key8",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 6.650000095367432,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "p",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 55,
+              "name": "Key9",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 8.550000190734863,
+                "y": 2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "a",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 56,
+              "name": "Key10",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -7.600000381469727,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "s",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 57,
+              "name": "Key11",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -5.700000286102295,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "d",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 58,
+              "name": "Key12",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -3.799999952316284,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "f",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 59,
+              "name": "Key13",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -1.8999998569488525,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "g",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 60,
+              "name": "Key14",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 5.960464477539063e-08,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "h",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 61,
+              "name": "Key15",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 1.9000000953674316,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "j",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 62,
+              "name": "Key16",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 3.799999952316284,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "k",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 63,
+              "name": "Key17",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 5.699999809265137,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "l",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 64,
+              "name": "Key18",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 7.599999904632568,
+                "y": 0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "Aa",
+                    "verticalAlign": "Middle",
+                    "width": 2.8499999046325684
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 65,
+              "name": "Key19",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -8.074999809265137,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "z",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 66,
+              "name": "Key20",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -5.700000286102295,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "x",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 67,
+              "name": "Key21",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -3.799999952316284,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "c",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 68,
+              "name": "Key22",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -1.8999998569488525,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "v",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 69,
+              "name": "Key23",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 5.960464477539063e-08,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "b",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 70,
+              "name": "Key24",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 1.9000000953674316,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "n",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 71,
+              "name": "Key25",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 3.799999952316284,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "m",
+                    "verticalAlign": "Middle",
+                    "width": 1.899999976158142
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 72,
+              "name": "Key26",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 5.699999809265137,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "<",
+                    "verticalAlign": "Middle",
+                    "width": 2.8499999046325684
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 73,
+              "name": "Key27",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 8.074999809265137,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "123",
+                    "verticalAlign": "Middle",
+                    "width": 3.799999952316284
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 74,
+              "name": "Key28",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": -7.599999904632568,
+                "y": -2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da8bb8-2675-be2f-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "",
+                    "verticalAlign": "Middle",
+                    "width": 11.399999618530273
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 75,
+              "name": "Key29",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -2.625
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "properties": {
+                    "align": "Center",
+                    "alphaMode": "Blend",
+                    "color": "#E6E9F0FF",
+                    "decorationColor": "#000000FF",
+                    "font": {
+                      "guid": "44da87b8-2675-b763-c662-025d4b188c1d",
+                      "source": "c0eeed0f-c617-4202-80fa-288957becec4"
+                    },
+                    "fontSize": 16,
+                    "height": 1.75,
+                    "ignoreClip": false,
+                    "pixelScale": 1,
+                    "pixelSnap": true,
+                    "sortingOrder": 0,
+                    "text": "OK",
+                    "verticalAlign": "Middle",
+                    "width": 3.799999952316284
+                  },
+                  "type": "Deki2D::TextComponent"
+                }
+              ],
+              "id": 76,
+              "name": "Key30",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 7.599999904632568,
+                "y": -2.625
+              }
+            }
+          ],
+          "components": [
+            {
+              "properties": {
+                "height": 7.0,
+                "inputCollider": 26,
+                "isEnabled": true,
+                "mode": "Lower",
+                "target": 25,
+                "width": 19.0
+              },
+              "type": "Deki2D::KeyboardComponent"
+            },
+            {
+              "properties": {
+                "consumeInput": true,
+                "height": 7.0,
+                "paddingBottom": 0.0,
+                "paddingLeft": 0.0,
+                "paddingRight": 0.0,
+                "paddingTop": 0.0,
+                "width": 19.0
+              },
+              "type": "DekiInput::InputCollider"
+            }
+          ],
+          "id": 26,
+          "name": "Keyboard",
           "transform": {
             "rotation": 0.0,
             "scaleX": 1.0,

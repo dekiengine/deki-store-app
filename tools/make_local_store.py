@@ -21,6 +21,9 @@ place of the made-up one, to install a game that runs.
 
 `--pictures <folder>` takes each app's picture from <folder>/<app id>.png
 when there is one; the others get a plain gradient.
+
+`--long-names` adds three apps whose names are long: one that takes two
+lines, one too long for two, and one word wider than a line.
 """
 import argparse
 import hashlib
@@ -88,6 +91,7 @@ def main():
     parser.add_argument('--pull', action='store_true')
     parser.add_argument('--signer', default=os.path.join(HERE, 'build', 'store-sign'))
     parser.add_argument('--pictures', help='a folder of <app id>.png pictures to use instead of plain gradients')
+    parser.add_argument('--long-names', action='store_true', help='add apps with long names, to see them cut')
     args = parser.parse_args()
 
     root = os.path.abspath(args.folder)
@@ -105,6 +109,14 @@ def main():
     ]
     if not args.pull:
         apps.append(('com.example.oldgame', 'Old Game', 'game', 'Pulled with --pull.', 1, (), ''))
+    if args.long_names:
+        apps += [
+            ('com.example.longwords', 'The Long Road to the Little Farm Over the Hills', 'game',
+             'A name too long for two lines.', 1, (), ''),
+            ('com.example.twolines', 'Pixel Kingdom Builder', 'game', 'A name that takes two lines.', 1, (), ''),
+            ('com.example.oneword', 'Supercalifragilisticexpialidocious', 'app', 'One word wider than the line.', 1,
+             (), ''),
+        ]
 
     colours = [((200, 140, 40), (60, 30, 10)), ((60, 160, 90), (10, 40, 20)), ((150, 60, 160), (30, 10, 40)),
                ((60, 60, 160), (10, 10, 40)), ((160, 60, 60), (40, 10, 10))]

@@ -1,6 +1,8 @@
 #include "StoreApp.h"
 
+#include "BitmapFont.h"
 #include "DekiInput.h"
+#include "FocusSystem.h"
 #include "Keys.h"
 #include "Sprite.h"
 
@@ -43,7 +45,17 @@ constexpr float kCardY = 40.0f;
 constexpr float kInfoW = kCardX - 10 - kMargin;
 constexpr float kKindY = 46.0f;
 constexpr float kNameY = 58.0f;
-constexpr float kSummaryY = 86.0f;
+constexpr float kNameLineH = 26.0f;  // a long name takes two lines, and the rest moves down
+constexpr float kSummaryY = kNameY + kNameLineH + 2;
+
+// The search: a box at the top right, the whole top bar while it is used,
+// and the keyboard that slides up over the foot of the shelf.
+constexpr float kSearchY = 6.0f;
+constexpr float kSearchH = 20.0f;
+constexpr float kSearchSmallW = 92.0f;
+constexpr float kKeysTop = 146.0f;  // the keyboard's panel
+constexpr float kKeysW = 300.0f;
+constexpr float kKeysH = 86.0f;
 
 // The row of pictures along the foot. The one picked is larger; their feet
 // line up.
@@ -89,6 +101,10 @@ const Deki::Color kLight(240, 242, 248);
 const Deki::Color kInk(12, 14, 20);
 const Deki::Color kWait(24, 28, 40);
 const Deki::Color kToast(38, 45, 72);
+const Deki::Color kControl(26, 29, 40);  // the search box
+const Deki::Color kPanel(17, 19, 27);    // under the keyboard
+const Deki::Color kKeyCap(46, 50, 64);
+const Deki::Color kKeySpecial(31, 34, 46);
 const uint8_t kDefaultGlow[3] = { 22, 26, 40 };
 
 const char* const kTabNames[4] = { "All", "Games", "Apps", "Installed" };
@@ -131,12 +147,40 @@ std::string OneLine(const std::string& text, size_t chars)
     return text.substr(0, cut) + "...";
 }
 
-// The device's name for the corner of the shelf: the model alone when the
-// whole name is long ("RG40XX H" for "Anbernic RG40XX H").
-std::string ShortName(const std::string& name)
+// `text` in lower case, for a search that does not mind case. Letters past
+// ASCII are left as they are.
+std::string Lower(const std::string& text)
 {
-    const size_t space = name.find(' ');
-    return name.size() > 14 && space != std::string::npos ? name.substr(space + 1) : name;
+    std::string lower = text;
+    for (char& c : lower)
+    {
+        if (c >= 'A' && c <= 'Z')
+        {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return lower;
+}
+
+// How many lines `text` takes in its box, or a lot when one word is wider
+// than the box. One when its font is not loaded yet.
+int LinesOf(const Deki2D::TextComponent* text)
+{
+    const Deki2D::BitmapFont* font = text->font.Get();
+    if (!font || text->text.empty())
+    {
+        return 1;
+    }
+    const int32_t boxWidth = static_cast<int32_t>(text->GetWidth() * kPixelsPerMeter);
+    const std::vector<std::string> lines = text->WrapTextWithFont(font);
+    for (const std::string& line : lines)
+    {
+        if (font->MeasureWidth(line.c_str()) > boxWidth)
+        {
+            return 99;
+        }
+    }
+    return std::max(1, static_cast<int>(lines.size()));
 }
 
 std::string SizeText(uint32_t bytes)
@@ -394,8 +438,6 @@ void StoreApp::BuildHeader()
         m_TabTexts[i]->SetText(kTabNames[i]);
     }
     m_TabBar = MakeShape(m_Shelf, kTabX[0] + (kTabW[0] - kBarW) / 2, kBarY, kBarW, 3, kText, 1.5f, 22);
-    m_Device = MakeText(m_Shelf, smallText.Get(), kWidth - kMargin - 110, kTabY, 110, kTabH, kSoft,
-                        Deki2D::TextAlign::Right, 22);
 }
 
 void StoreApp::BuildShelf()
@@ -417,7 +459,8 @@ void StoreApp::BuildShelf()
     // pressing it opens.
     Deki2D::TextComponent* name = heroText.Get() ? heroText.Get() : largeText.Get();
     m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, kInfoW, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
-    m_Name = MakeText(m_Info, name, kMargin, kNameY, kInfoW + 8, 26, kText, Deki2D::TextAlign::Left, 4);
+    m_Name = MakeText(m_Info, name, kMargin, kNameY, kInfoW + 8, kNameLineH, kText, Deki2D::TextAlign::Left, 4);
+    m_Name->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
     m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kInfoW, 56, kSoft, Deki2D::TextAlign::Left, 4);
     m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
 
@@ -433,25 +476,122 @@ void StoreApp::BuildShelf()
     }
     m_TileRing = MakeRing(m_Shelf, 0, 0, kBigW + 6, kBigH + 6, kText, 13, 2, 6);
 
-    // The buttons' names along the foot.
+    // The buttons' names along the foot: a key and what it does, from `x`.
     m_Hints = MakeGroup("Hints", m_Shelf, kWidth / 2, kHeight / 2);
-    const Hint open = MakeHint(m_Hints, "A", kHintH, 4);
-    open.label->SetText("Open");
-    Place(open.key->GetOwner(), kMargin + kHintH / 2, kHintY + kHintH / 2);
-    Place(open.letter->GetOwner(), kMargin + kHintH / 2, kHintY + kHintH / 2);
-    Place(open.label->GetOwner(), kMargin + kHintH + 4 + 30, kHintY + kHintH / 2);
-    const Hint left = MakeHint(m_Hints, "L", 14, 4);
-    const Hint right = MakeHint(m_Hints, "R", 14, 4);
-    Place(left.key->GetOwner(), kWidth - kMargin - 64 + 7, kHintY + kHintH / 2);
-    Place(left.letter->GetOwner(), kWidth - kMargin - 64 + 7, kHintY + kHintH / 2);
-    Place(right.key->GetOwner(), kWidth - kMargin - 47 + 7, kHintY + kHintH / 2);
-    Place(right.letter->GetOwner(), kWidth - kMargin - 47 + 7, kHintY + kHintH / 2);
-    left.label->GetOwner()->SetActive(false);
-    right.label->SetText("Tabs");
-    Place(right.label->GetOwner(), kWidth - kMargin - 29 + 30, kHintY + kHintH / 2);
+    const auto hint = [this](Deki::Object* parent, const char* letter, const char* label, float x, float keyW)
+    {
+        const Hint made = MakeHint(parent, letter, keyW, 4);
+        made.label->SetText(label);
+        Place(made.key->GetOwner(), x + keyW / 2, kHintY + kHintH / 2);
+        Place(made.letter->GetOwner(), x + keyW / 2, kHintY + kHintH / 2);
+        Place(made.label->GetOwner(), x + keyW + 4 + 30, kHintY + kHintH / 2);
+        return made;
+    };
+    hint(m_Hints, "A", "Open", kMargin, kHintH);
+    hint(m_Hints, "Y", "Search", kMargin + 58, kHintH);
+    // L R Tabs, or B Clear while the shelf shows what a search found.
+    m_TabsHint = MakeGroup("TabsHint", m_Hints, kWidth / 2, kHeight / 2);
+    hint(m_TabsHint, "L", "", kWidth - kMargin - 64, 14).label->GetOwner()->SetActive(false);
+    hint(m_TabsHint, "R", "Tabs", kWidth - kMargin - 47, 14);
+    m_ClearHint = MakeGroup("ClearHint", m_Hints, kWidth / 2, kHeight / 2);
+    hint(m_ClearHint, "B", "Clear", kWidth - kMargin - 45, kHintH);
+    m_ClearHint->SetActive(false);
 
     m_Empty =
         MakeText(m_Shelf, bodyText.Get(), kMargin, 90, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Center, 4);
+}
+
+void StoreApp::UseFont(Deki2D::TextComponent* text, Deki2D::TextComponent* size) const
+{
+    if (!text || !size)
+    {
+        return;
+    }
+    text->font = size->font;
+#ifdef DEKI_EDITOR
+    text->fontSize = size->fontSize;  // in the editor a text picks the baked font by its own size
+#endif
+}
+
+void StoreApp::BuildSearch()
+{
+    // The box and the keyboard are the scene's, so the editor made their
+    // parts; here they move into the shelf and take the store's look.
+    Deki2D::TextareaComponent* box = searchBox.Get();
+    Deki2D::KeyboardComponent* keys = keyboard.Get();
+    if (!box || !keys)
+    {
+        DEKI_LOG_ERROR("StoreApp: set searchBox and keyboard to the scene's text box and keyboard");
+        return;
+    }
+    box->GetOwner()->SetParent(m_Shelf);
+    box->placeholder = "Search";
+    box->maxLength = 32;
+    box->oneLine = true;
+    box->isEnabled = false;  // the arrows on the shelf must not reach it
+    box->height = kSearchH / kPixelsPerMeter;
+    box->SyncParts();
+    for (Deki::Object* part : box->GetOwner()->GetChildren())
+    {
+        const std::string& name = part->GetName();
+        if (auto* shape = part->GetComponent<Deki2D::ShapeComponent>())
+        {
+            shape->color = name == "Box" ? kControl : kAccent;
+            if (name == "Box" || name == "Focus")
+            {
+                shape->cornerRadius = kSearchH / 2 / kPixelsPerMeter;
+            }
+            shape->SetSortingOrder(name == "Box" ? 20 : 23);
+        }
+        if (auto* text = part->GetComponent<Deki2D::TextComponent>())
+        {
+            UseFont(text, smallText.Get());
+            text->SetColor(name == "Placeholder" ? kDim : kText);
+            text->SetSortingOrder(22);
+        }
+    }
+    box->AddOnTextChangedCallback(
+        [this](const std::string& text)
+        {
+            m_Search = text;
+            m_Selected = 0;
+            m_TileScroll = 0;
+            m_TileScrollShown = 0;
+        });
+    box->AddOnSubmitCallback([this](const std::string&) { StopTyping(); });
+
+    // The keyboard, on a panel of its own that slides up from the foot.
+    m_Keys = MakeGroup("Keys", m_Shelf, kWidth / 2, kHeight / 2);
+    m_KeysBack = MakeShape(m_Keys, 0, kKeysTop, kWidth, kHeight - kKeysTop + 14, kPanel, 14, 70);
+    keys->GetOwner()->SetParent(m_Keys);
+    keys->width = kKeysW / kPixelsPerMeter;
+    keys->height = kKeysH / kPixelsPerMeter;
+    keys->isEnabled = false;
+    keys->SyncParts();
+    Place(keys->GetOwner(), kWidth / 2, kKeysTop + 4 + kKeysH / 2);
+    for (Deki::Object* part : keys->GetOwner()->GetChildren())
+    {
+        const std::string& name = part->GetName();
+        if (auto* shape = part->GetComponent<Deki2D::ShapeComponent>())
+        {
+            if (name == "Caps")
+            {
+                shape->color = kKeyCap;
+            }
+            else if (name == "Specials")
+            {
+                shape->color = kKeySpecial;
+            }
+            shape->SetSortingOrder(name == "Press" ? 72 : 71);
+        }
+        if (auto* text = part->GetComponent<Deki2D::TextComponent>())
+        {
+            UseFont(text, labelText.Get());
+            text->SetColor(kText);
+            text->SetSortingOrder(73);
+        }
+    }
+    m_Keys->SetActive(false);
 }
 
 void StoreApp::BuildPage()
@@ -525,6 +665,7 @@ void StoreApp::Start()
     m_Shelf = MakeGroup("Shelf", m_Root, kWidth / 2, kHeight / 2);
     BuildHeader();
     BuildShelf();
+    BuildSearch();
     BuildPage();
 
     m_Toast = MakeGroup("Toast", m_Root, kWidth / 2, kHeight / 2);
@@ -600,10 +741,22 @@ void StoreApp::SetShown(Deki::Object* object, bool shown)
 
 std::vector<Store::AppRow> StoreApp::VisibleRows() const
 {
+    // A search looks through every app, whatever the tab, by its name and
+    // its maker.
+    const std::string search = Lower(m_Search);
     std::vector<Store::AppRow> rows;
     for (const Store::AppRow& row : m_Model->Rows())
     {
         const bool gone = row.state == Store::AppState::Gone;
+        if (!search.empty())
+        {
+            if (!gone && (Lower(row.name).find(search) != std::string::npos ||
+                          Lower(row.developer).find(search) != std::string::npos))
+            {
+                rows.push_back(row);
+            }
+            continue;
+        }
         const bool show = m_Tab == Tab::All     ? !gone
                           : m_Tab == Tab::Games ? row.isGame && !gone
                           : m_Tab == Tab::Apps  ? !row.isGame && !gone
@@ -657,7 +810,13 @@ void StoreApp::ShowGlow(Deki2D::GradientComponent* glow, const Store::AppRow* ro
 
 void StoreApp::ShowHeader(float deltaMs)
 {
-    SetText(m_Device, m_Model->Refreshing() ? "Updating" : ShortName(m_Model->Device().name));
+    // The search takes the whole bar while it is used.
+    const bool tabs = !m_Typing && m_Search.empty();
+    SetShown(m_TabBar->GetOwner(), tabs);
+    for (Deki2D::TextComponent* text : m_TabTexts)
+    {
+        SetShown(text->GetOwner(), tabs);
+    }
     const int tab = static_cast<int>(m_Tab);
     const float target = kTabX[tab] + kTabW[tab] / 2;
     if (m_BarX < 0)
@@ -698,7 +857,8 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
 
 void StoreApp::ShowTiles(float deltaMs)
 {
-    const int count = static_cast<int>(m_Rows.size());
+    // Under the keyboard while it is up: none.
+    const int count = m_KeysShown > 0.0f ? 0 : static_cast<int>(m_Rows.size());
     const float maxScroll = std::max(0.0f, TilesWidth() - kTilesW);
     m_TileScroll = std::clamp(m_TileScroll, 0.0f, maxScroll);
     if (m_Dragging)
@@ -763,8 +923,99 @@ void StoreApp::ShowTiles(float deltaMs)
 
 void StoreApp::ShowHints()
 {
-    // For buttons only: a finger needs none, and a message takes their place.
-    SetShown(m_Hints, !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive());
+    // For buttons only: a finger needs none, and a message or the keyboard
+    // takes their place.
+    SetShown(m_Hints, !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive() && m_KeysShown == 0.0f);
+    SetShown(m_TabsHint, m_Search.empty());
+    SetShown(m_ClearHint, !m_Search.empty());
+}
+
+void StoreApp::ShowName(const std::string& name)
+{
+    // Up to two lines; a name longer than that is cut where it stops
+    // fitting and ends in "...". Fitted once for each name, by its font.
+    if (name == m_NameShown)
+    {
+        return;
+    }
+    m_NameShown = name;
+    m_Name->SetHeight(2 * kNameLineH / kPixelsPerMeter);
+    std::string shown = name;
+    m_Name->SetText(shown);
+    int lines = LinesOf(m_Name);
+    while (lines > 2 && !shown.empty())
+    {
+        // A character shorter each time (all of its UTF-8 bytes), then "...".
+        while (!shown.empty() && (static_cast<unsigned char>(shown.back()) & 0xC0) == 0x80)
+        {
+            shown.pop_back();
+        }
+        if (!shown.empty())
+        {
+            shown.pop_back();
+        }
+        while (!shown.empty() && shown.back() == ' ')
+        {
+            shown.pop_back();
+        }
+        m_Name->SetText(shown + "...");
+        lines = LinesOf(m_Name);
+    }
+    m_NameLines = std::clamp(lines, 1, 2);
+    m_Name->SetHeight(m_NameLines * kNameLineH / kPixelsPerMeter);
+    Place(m_Name->GetOwner(), kMargin + (kInfoW + 8) / 2, kNameY + m_NameLines * kNameLineH / 2);
+    // The description below it, to the foot of the picture.
+    const float top = kSummaryY + (m_NameLines - 1) * kNameLineH;
+    const float height = kCardY + kCardH - top;
+    m_Summary->SetHeight(height / kPixelsPerMeter);
+    Place(m_Summary->GetOwner(), kMargin + kInfoW / 2, top + height / 2);
+}
+
+void StoreApp::ShowSearch(float deltaMs)
+{
+    Deki2D::TextareaComponent* box = searchBox.Get();
+    Deki2D::KeyboardComponent* keys = keyboard.Get();
+    if (!box || !keys || !m_Keys)
+    {
+        return;
+    }
+    // The box: small at the top right, the whole bar while it is used.
+    const bool wide = m_Typing || !m_Search.empty();
+    const float w = wide ? kWidth - 2 * kMargin : kSearchSmallW;
+    if (box->width != w / kPixelsPerMeter)
+    {
+        box->width = w / kPixelsPerMeter;
+        box->SyncParts();
+    }
+    Place(box->GetOwner(), kWidth - kMargin - w / 2, kSearchY + kSearchH / 2);
+
+    // The keyboard slides up while typing and down after.
+    Ease(m_KeysShown, m_Typing ? 1.0f : 0.0f, deltaMs, 0.002f);
+    SetShown(m_Keys, m_KeysShown > 0.0f);
+    const float drop = (1.0f - m_KeysShown) * (kHeight - kKeysTop + 16);
+    m_Keys->SetLocalPosition(0, -drop / kPixelsPerMeter);
+    // Not typing: neither keeps the focus (a tap on OK hands it back to the
+    // box after the box said it was done).
+    Deki2D::IFocusable* focused = Deki2D::FocusSystem::GetFocused();
+    if (!m_Typing && (focused == box || focused == keys))
+    {
+        Deki2D::FocusSystem::SetFocus(nullptr);
+    }
+    if (m_FocusKeys)
+    {
+        // A frame after typing began, so the key that began it is not also
+        // the keyboard's. With buttons the keyboard takes them; after a tap
+        // the box does, so a real keyboard types into it.
+        m_FocusKeys = false;
+        if (m_UsedPointer)
+        {
+            Deki2D::FocusSystem::SetFocus(box);
+        }
+        else
+        {
+            Deki2D::FocusSystem::SetFocus(keys);
+        }
+    }
 }
 
 void StoreApp::ShowShelf(float deltaMs)
@@ -780,7 +1031,11 @@ void StoreApp::ShowShelf(float deltaMs)
     ShowHints();
     if (!row)
     {
-        if (!m_Model->HasCatalog())
+        if (!m_Search.empty())
+        {
+            SetText(m_Empty, "No apps match \"" + OneLine(m_Search, 20) + "\".");
+        }
+        else if (!m_Model->HasCatalog())
         {
             SetText(m_Empty, m_Model->Refreshing() ? "Getting the store..." : "The store could not be reached.");
         }
@@ -822,8 +1077,8 @@ void StoreApp::ShowShelf(float deltaMs)
         SetText(m_Kind, row->isGame ? "GAME" : "APP");
         m_Kind->SetColor(kAccentLight);
     }
-    SetText(m_Name, OneLine(row->name, 12));
-    SetText(m_Summary, OneLine(row->summary, 96));
+    ShowName(row->name);
+    SetText(m_Summary, OneLine(row->summary, m_NameLines == 1 ? 96 : 70));
 }
 
 void StoreApp::ShowPage()
@@ -1005,6 +1260,7 @@ void StoreApp::Update()
         return;
     }
     const float deltaMs = Deki::Time::GetDeltaTimeF();
+    ++m_Frame;
     m_Model->Update();
     Repeat(deltaMs);
     m_Rows = VisibleRows();
@@ -1033,6 +1289,7 @@ void StoreApp::Update()
     ShowToast(deltaMs);
     if (shelfOn)
     {
+        ShowSearch(deltaMs);
         ShowHeader(deltaMs);
         ShowShelf(deltaMs);
     }
@@ -1043,6 +1300,58 @@ void StoreApp::Update()
 }
 
 // ---------------------------------------------------------------- doing
+
+void StoreApp::StartTyping()
+{
+    Deki2D::TextareaComponent* box = searchBox.Get();
+    Deki2D::KeyboardComponent* keys = keyboard.Get();
+    if (!box || !keys || m_Typing)
+    {
+        return;
+    }
+    m_Typing = true;
+    box->isEnabled = true;
+    keys->isEnabled = true;
+    keys->mode = Deki2D::KeyboardMode::Lower;
+    m_FocusKeys = true;
+}
+
+void StoreApp::StopTyping()
+{
+    // What was typed stays: the shelf shows what it found, until B or the
+    // search box empties it.
+    Deki2D::TextareaComponent* box = searchBox.Get();
+    Deki2D::KeyboardComponent* keys = keyboard.Get();
+    if (!m_Typing)
+    {
+        return;
+    }
+    m_Typing = false;
+    m_FocusKeys = false;
+    m_StoppedFrame = m_Frame;
+    Deki2D::FocusSystem::SetFocus(nullptr);
+    if (box)
+    {
+        box->isEnabled = false;
+    }
+    if (keys)
+    {
+        keys->isEnabled = false;
+    }
+}
+
+void StoreApp::ClearSearch()
+{
+    StopTyping();
+    if (Deki2D::TextareaComponent* box = searchBox.Get())
+    {
+        box->SetText("");
+    }
+    m_Search.clear();
+    m_Selected = 0;
+    m_TileScroll = 0;
+    m_TileScrollShown = 0;
+}
 
 void StoreApp::SelectTab(Tab tab)
 {
@@ -1082,6 +1391,7 @@ void StoreApp::Open(int index)
     {
         return;
     }
+    StopTyping();
     m_Selected = index;
     m_PageId = m_Rows[index].id;
     m_PageShown = m_PageId;
@@ -1158,7 +1468,29 @@ void StoreApp::OnKey(uint32_t key)
         }
         return;
     }
-    if (key == Keys::Left)
+    // While typing the keys are the keyboard's, but B puts it away; so is
+    // the key that ended the typing (OK pressed with A).
+    if (m_Typing)
+    {
+        if (key == Keys::Esc)
+        {
+            StopTyping();
+        }
+        return;
+    }
+    if (m_StoppedFrame == m_Frame)
+    {
+        return;
+    }
+    if (key == Keys::Tab)
+    {
+        StartTyping();
+    }
+    else if (key == Keys::Esc)
+    {
+        ClearSearch();
+    }
+    else if (key == Keys::Left)
     {
         Select(m_Selected - 1);
     }
@@ -1226,8 +1558,16 @@ void StoreApp::OnTap(float x, float y)
         }
         return;
     }
+    const bool searching = m_Typing || !m_Search.empty();
     if (y < kBarY + 6)
     {
+        // The search box, small at the right or the whole bar; else a tab.
+        const float boxX = kWidth - kMargin - (searching ? kWidth - 2 * kMargin : kSearchSmallW);
+        if (x >= boxX)
+        {
+            StartTyping();
+            return;
+        }
         for (int tab = 0; tab < 4; ++tab)
         {
             if (x >= kTabX[tab] - 5 && x < kTabX[tab] + kTabW[tab] + 5)
@@ -1237,6 +1577,10 @@ void StoreApp::OnTap(float x, float y)
         }
         return;
     }
+    if (m_Typing && y >= kKeysTop)
+    {
+        return;  // the keyboard's own
+    }
     if (m_Rows.empty())
     {
         return;
@@ -1244,6 +1588,10 @@ void StoreApp::OnTap(float x, float y)
     if (y >= kCardY && y < kCardY + kCardH)
     {
         Open(m_Selected);  // the picked app's name or picture
+    }
+    else if (m_Typing)
+    {
+        return;
     }
     else if (y >= kTilesBottom - kBigH - 4 && y < kTilesBottom + 4)
     {
