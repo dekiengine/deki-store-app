@@ -119,6 +119,43 @@
                 "color": "#FFFFFFFF",
                 "decorationColor": "#000000FF",
                 "font": {
+                  "guid": "7bd32653-f264-0373-4dcf-1b9ecaa33e26",
+                  "source": "ef2b06f7-177b-4b02-a589-b6dc1d87958e"
+                },
+                "fontSize": 10,
+                "height": 2.0,
+                "ignoreClip": false,
+                "pixelScale": 1,
+                "pixelSnap": true,
+                "sortingOrder": 1,
+                "text": "Deki Store",
+                "verticalAlign": "Middle",
+                "width": 20.0
+              },
+              "type": "Deki2D::TextComponent"
+            }
+          ],
+          "id": 17,
+          "name": "LabelText",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "align": "Center",
+                "alphaMode": "Blend",
+                "color": "#FFFFFFFF",
+                "decorationColor": "#000000FF",
+                "font": {
                   "guid": "7bd32653-f264-0373-4dcf-1a9ecaa33c73",
                   "source": "ef2b06f7-177b-4b02-a589-b6dc1d87958e"
                 },
@@ -189,6 +226,7 @@
             {
               "properties": {
                 "bodyText": 4,
+                "labelText": 17,
                 "largeText": 13,
                 "smallText": 7,
                 "titleText": 9
