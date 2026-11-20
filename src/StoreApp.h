@@ -3,6 +3,7 @@
 #include <deki/Engine.h>
 #include <deki/reflection/ObjectRef.h>
 
+#include "GradientComponent.h"
 #include "IDekiInput.h"
 #include "ShapeComponent.h"
 #include "SpriteComponent.h"
@@ -23,15 +24,17 @@ DEKI_DESCRIPTION("The Deki Store: find apps for this device, install them, updat
 class StoreApp : public Deki::Component
 {
 public:
-    // Hidden texts in the scene, one at each size the store writes in. The
-    // editor bakes the font at their sizes; every text the store makes takes
-    // its font from one of them.
+    // Hidden texts in the scene, one for each size and weight the store writes
+    // in. The editor bakes the font at their sizes; every text the store makes
+    // takes its font from one of them.
     DEKI_EXPORT
     Deki::ObjectRef<Deki2D::TextComponent> smallText;
     DEKI_EXPORT
     Deki::ObjectRef<Deki2D::TextComponent> bodyText;
     DEKI_EXPORT
     Deki::ObjectRef<Deki2D::TextComponent> titleText;
+    DEKI_EXPORT
+    Deki::ObjectRef<Deki2D::TextComponent> largeText;
 
     ~StoreApp() override;
 
@@ -47,21 +50,21 @@ private:
         Installed,
     };
 
-    // One card on the shelf. There are only as many as fit on the screen; as
+    // One row of the shelf. There are only as many as fit on the screen; as
     // the shelf scrolls they show other apps.
-    struct Card
+    struct Row
     {
         Deki::Object* root = nullptr;
-        Deki2D::ShapeComponent* back = nullptr;
-        Deki2D::ShapeComponent* ring = nullptr;  // around the card picked with buttons
+        Deki2D::ShapeComponent* frame = nullptr;  // behind the picture while it loads
         Deki2D::SpriteComponent* picture = nullptr;
-        Deki2D::ShapeComponent* noPicture = nullptr;
         Deki2D::TextComponent* name = nullptr;
-        Deki2D::TextComponent* info = nullptr;
-        Deki2D::ShapeComponent* badge = nullptr;
-        Deki2D::TextComponent* badgeText = nullptr;
+        Deki2D::TextComponent* meta = nullptr;
         Deki2D::TextComponent* mark = nullptr;
-        int row = -1;
+        Deki2D::ShapeComponent* action = nullptr;
+        Deki2D::TextComponent* actionText = nullptr;
+        Deki2D::ShapeComponent* line = nullptr;      // the hairline under it
+        Deki2D::ShapeComponent* progress = nullptr;  // under it while it downloads
+        int index = -1;
     };
 
     struct Button
@@ -90,10 +93,10 @@ private:
     void BuildPage();
 
     // Showing what is.
-    void ShowTabs();
-    void ShowShelf();
+    void ShowHeader(float deltaMs);
+    void ShowShelf(float deltaMs);
     void ShowPage();
-    void ShowStatus();
+    void ShowToast(float deltaMs);
     static void SetText(Deki2D::TextComponent* text, const std::string& value);
     static void SetPicture(Deki2D::SpriteComponent* picture, Deki2D::Sprite* sprite);
 
@@ -103,11 +106,10 @@ private:
     void OnTap(float x, float y);
     void Repeat(float deltaMs);
     void SelectTab(Tab tab);
-    void Select(int row);
-    void Open(int row);
+    void Select(int index);
+    void Open(int index);
     void Back();
     void Press(int button);
-    void Refresh();
 
     std::vector<Store::AppRow> VisibleRows() const;
     Store::AppRow PageRow() const;
@@ -124,31 +126,43 @@ private:
     Deki::Object* m_Shelf = nullptr;
     Deki::Object* m_Page = nullptr;
     Deki2D::TextComponent* m_Title = nullptr;
-    Deki2D::TextComponent* m_Refreshing = nullptr;
-    Deki2D::ShapeComponent* m_TabsBar = nullptr;
-    Deki2D::ShapeComponent* m_TabPill = nullptr;
+    Deki2D::TextComponent* m_Device = nullptr;
     Deki2D::TextComponent* m_TabTexts[4] = {};
+    Deki2D::ShapeComponent* m_TabMark = nullptr;
+    Deki2D::ShapeComponent* m_Highlight = nullptr;
     Deki2D::TextComponent* m_Empty = nullptr;
-    Deki2D::TextComponent* m_Status = nullptr;
-    std::vector<Card> m_Cards;
+    std::vector<Row> m_RowSlots;
 
+    Deki2D::TextComponent* m_Back = nullptr;
+    Deki2D::ShapeComponent* m_PageFrame = nullptr;
     Deki2D::SpriteComponent* m_PagePicture = nullptr;
-    Deki2D::ShapeComponent* m_PageNoPicture = nullptr;
     Deki2D::TextComponent* m_PageName = nullptr;
     Deki2D::TextComponent* m_PageDeveloper = nullptr;
     Deki2D::TextComponent* m_PageFacts = nullptr;
-    Deki2D::TextComponent* m_PageMark = nullptr;
+    Deki2D::ShapeComponent* m_PageChip = nullptr;
+    Deki2D::TextComponent* m_PageChipText = nullptr;
     Deki2D::TextComponent* m_PageSummary = nullptr;
     Button m_Buttons[2];
+
+    Deki::Object* m_Toast = nullptr;
+    Deki2D::ShapeComponent* m_ToastBack = nullptr;
+    Deki2D::TextComponent* m_ToastText = nullptr;
+    Deki2D::ShapeComponent* m_ToastBar = nullptr;
+    std::string m_ToastShown;  // the message the toast shows
+    float m_ToastMs = 0;       // how long it has shown it
 
     std::vector<Store::AppRow> m_Rows;  // this frame's, for the tab picked
     Tab m_Tab = Tab::All;
     int m_Selected = 0;
-    float m_Scroll = 0;    // pixels the shelf is scrolled down
-    std::string m_PageId;  // the app whose page is open, or empty for the shelf
-    int m_ShownPage = -1;  // what the screen shows: 0 the shelf, 1 a page, -1 nothing yet
+    float m_Scroll = 0;          // where the shelf is going, in pixels
+    float m_ScrollShown = 0;     // where it is, easing there
+    float m_HighlightY = -1000;  // where the highlight is, easing to the row picked (-1000: not yet)
+    float m_TabMarkX = -1;       // where the tab's mark is, easing to the tab picked
+    std::string m_PageId;        // the app whose page is open, or empty for the shelf
+    int m_ShownPage = -1;        // 0 the shelf, 1 a page, -1 nothing yet
     int m_PageButton = 0;
     bool m_ConfirmRemove = false;
+    bool m_UsedPointer = false;  // the last thing used was a finger or a mouse, not buttons
 
     // A finger or a mouse on the screen.
     bool m_Pressed = false;
