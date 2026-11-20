@@ -39,8 +39,8 @@ constexpr int kRowSlots = 5;         // what fits in the list, and one coming in
 constexpr int kPictureWidth = 64;
 constexpr int kPictureHeight = 48;
 constexpr int kBannerPictureWidth = 292;
-constexpr int kPagePictureWidth = 160;
-constexpr int kPagePictureHeight = 120;
+constexpr int kPagePictureWidth = 136;
+constexpr int kPagePictureHeight = 102;
 
 constexpr float kToastY = 212.0f;
 constexpr float kToastMs = 4000.0f;  // how long a message stays
@@ -359,7 +359,7 @@ void StoreApp::BuildPage()
     m_PageChip = MakeShape(m_Page, x, 90, 84, 18, Mixed(kGreen, 0.2f), 9, 53);
     m_PageChipText = MakeText(m_Page, smallText.Get(), x, 90, 84, 18, kGreen, Deki2D::TextAlign::Center, 54);
     m_PageSummary =
-        MakeText(m_Page, bodyText.Get(), kMargin, 160, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Left, 54);
+        MakeText(m_Page, bodyText.Get(), kMargin, 144, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Left, 54);
     m_PageSummary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
     m_Buttons[0] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26);
     m_Buttons[1] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26);

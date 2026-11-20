@@ -11,13 +11,16 @@ Each run makes the catalog again with the next sequence (or --sequence).
 The apps, for an Anbernic RG40XX H:
 
 - Tiny Farm, a game, version 1 (or 2 with --farm-version 2, an update)
-- Notes, an app
+- Meadow Run, a game; Home Panel, Widgets and Notes, apps
 - Left Out, which its developer leaves out for the RG40XX H: not shown there
 - Radio Chat, which needs LoRa, which the RG40XX H does not have: not shown
 - Old Game, pulled from the store with --pull: removed from devices
 
 `--farm-zip <file>` puts a real Tiny Farm zip (from an Anbernic build) in
 place of the made-up one, to install a game that runs.
+
+`--pictures <folder>` takes each app's picture from <folder>/<app id>.png
+when there is one; the others get a plain gradient.
 """
 import argparse
 import hashlib
@@ -84,6 +87,7 @@ def main():
     parser.add_argument('--farm-zip')
     parser.add_argument('--pull', action='store_true')
     parser.add_argument('--signer', default=os.path.join(HERE, 'build', 'store-sign'))
+    parser.add_argument('--pictures', help='a folder of <app id>.png pictures to use instead of plain gradients')
     args = parser.parse_args()
 
     root = os.path.abspath(args.folder)
@@ -92,6 +96,9 @@ def main():
 
     apps = [
         ('com.example.tinyfarm', 'Tiny Farm', 'game', 'Grow a farm, sell at the barn.', args.farm_version, (), ''),
+        ('com.example.meadowrun', 'Meadow Run', 'game', 'Run, jump and pick up coins.', 1, (), ''),
+        ('com.example.homepanel', 'Home Panel', 'app', 'Lights, heating and energy for each room.', 1, (), ''),
+        ('com.example.widgets', 'Widgets', 'app', 'Buttons, sliders, pickers and a chart.', 1, (), ''),
         ('com.example.notes', 'Notes', 'app', 'Write things down.', 1, (), ''),
         ('com.example.leftout', 'Left Out', 'game', 'Its developer leaves the RG40XX H out.', 1, (), TARGET),
         ('com.example.radiochat', 'Radio Chat', 'app', 'Talks over LoRa.', 1, ('lora',), ''),
@@ -111,9 +118,18 @@ def main():
                 dst.write(src.read())
         else:
             app_zip(zip_path, app_id, name, f'1.{code}', code, needs)
-        top, bottom = colours[i % len(colours)]
+        picture = os.path.join(args.pictures, f'{app_id}.png') if args.pictures else ''
+        if os.path.exists(picture):
+            with open(picture, 'rb') as f:
+                data = f.read()
+            # The size from the PNG's header: width and height after the signature and IHDR.
+            width, height = struct.unpack('>II', data[16:24])
+        else:
+            top, bottom = colours[i % len(colours)]
+            data = png(640, 480, top, bottom)
+            width, height = 640, 480
         with open(os.path.join(folder, 'shot-1.png'), 'wb') as f:
-            f.write(png(640, 480, top, bottom))
+            f.write(data)
         rel = f'apps/{app_id}/{code}/{TARGET}.zip'
         size, sha = describe(files_root, rel)
         shot = f'apps/{app_id}/{code}/shot-1.png'
@@ -126,7 +142,7 @@ def main():
         catalog_apps.append({
             'id': app_id, 'name': name, 'developer': 'Deki test', 'summary': summary, 'version': f'1.{code}',
             'versionCode': code, 'category': category,
-            'screenshots': [{'path': shot, 'width': 640, 'height': 480, 'sizeBytes': shot_size, 'sha256': shot_sha}],
+            'screenshots': [{'path': shot, 'width': width, 'height': height,'sizeBytes': shot_size, 'sha256': shot_sha}],
             'files': [entry],
         })
 
