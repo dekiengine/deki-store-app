@@ -1,0 +1,24 @@
+#pragma once
+
+// The keys a catalog must be signed with, and the oldest catalog this release
+// takes. Both are built into the app: nothing it downloads can change them.
+
+#include "../catalog/StoreCatalog.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace Store
+{
+
+/// The catalog sequence when this release was made. A device that has kept
+/// no catalog (new, or wiped) still refuses anything older.
+constexpr int64_t kMinimumSequence = 1;
+
+/// The trusted public keys: the store's daily key and its backup key
+/// (deki-store-files/keys.json). A local build made with
+/// DEKI_STORE_TEST_KEYS also trusts the throwaway test key, so a store served
+/// from this computer can be tried; a release never does.
+const DekiStore::TrustedKey* TrustedKeys(size_t& count);
+
+}  // namespace Store

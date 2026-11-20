@@ -50,3 +50,20 @@ add_executable(store-tests
     ${STORE_APP_DIR}/tests/StorePublishTests.cpp)
 target_include_directories(store-tests PRIVATE ${STORE_APP_DIR}/tests)
 target_link_libraries(store-tests PRIVATE store-signing GTest::gtest_main)
+
+# The app's own logic, without the engine: keeping the catalog, app zips,
+# installing, the whole store against a stand-in network. Built with the
+# test key, which a release never has.
+add_executable(store-app-tests
+    ${STORE_APP_DIR}/tests/StoreAppTests.cpp
+    ${STORE_APP_DIR}/src/store/AnbernicInstall.cpp
+    ${STORE_APP_DIR}/src/store/CatalogCache.cpp
+    ${STORE_APP_DIR}/src/store/Installed.cpp
+    ${STORE_APP_DIR}/src/store/StoreDevice.cpp
+    ${STORE_APP_DIR}/src/store/StoreFiles.cpp
+    ${STORE_APP_DIR}/src/store/StoreJobs.cpp
+    ${STORE_APP_DIR}/src/store/StoreKeys.cpp
+    ${STORE_APP_DIR}/src/store/StoreModel.cpp
+    ${STORE_APP_DIR}/src/store/StoredZip.cpp)
+target_compile_definitions(store-app-tests PRIVATE DEKI_STORE_TEST_KEYS)
+target_link_libraries(store-app-tests PRIVATE store-catalog GTest::gtest_main)
