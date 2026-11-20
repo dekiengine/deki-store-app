@@ -19,3 +19,6 @@ storage/
 tools/build/
 tools/build-linux/
 __pycache__/
+
+# Pinned package clones set aside while a package is junctioned to a local checkout
+.pinned-packages/

@@ -4,8 +4,8 @@
   "engineVersion": "0.40.1",
   "forceIncludeGuids": [],
   "lastSavedBy": "0.40.1",
-  "name": "deki-store-app",
-  "renderPipelineGuid": "",
+  "name": "Deki Store",
+  "renderPipelineGuid": "81eb68b2-6e4c-4eb7-a058-2c134081cbb2",
   "startupScene": "scenes/main.scene",
   "structure": "v5",
   "tags": [

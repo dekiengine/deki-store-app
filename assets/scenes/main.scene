@@ -11,7 +11,15 @@
             {
               "properties": {
                 "clearColor": "#0C0E18FF",
-                "orthoHeight": 15.0
+                "clearEveryFrame": true,
+                "farPlane": 100.0,
+                "fieldOfView": 60.0,
+                "litUpToSortOrder": 2147483647,
+                "nearPlane": 0.10000000149011612,
+                "orthoHeight": 15.0,
+                "pixelGrid": "Screen",
+                "pixelPerfect": false,
+                "projection": "Orthographic"
               },
               "type": "DekiRendering::CameraComponent"
             }
@@ -32,29 +40,29 @@
           "components": [
             {
               "properties": {
-                "angle": 90.0,
-                "ditherMode": "Ordered8x8",
-                "ditherScale": 1,
-                "gradientType": "Linear",
-                "height": 15.0,
+                "align": "Center",
+                "alphaMode": "Blend",
+                "color": "#FFFFFFFF",
+                "decorationColor": "#000000FF",
+                "font": {
+                  "guid": "2cf99ed7-1ca9-18c5-aa25-270e7509cea9",
+                  "source": "50774318-5403-454d-a5e9-b71e66892535"
+                },
+                "fontSize": 12,
+                "height": 2.0,
+                "ignoreClip": false,
+                "pixelScale": 1,
                 "pixelSnap": true,
-                "sortingOrder": 0,
-                "stop1Color": "#17497FFF",
-                "stop1Position": 0.0,
-                "stop2Color": "#2E7BB8FF",
-                "stop2Position": 0.45,
-                "stop3Color": "#62B4DCFF",
-                "stop3Position": 0.78,
-                "stop4Color": "#A9DDF0FF",
-                "stop4Position": 1.0,
-                "stopCount": 4,
+                "sortingOrder": 1,
+                "text": "Deki Store",
+                "verticalAlign": "Middle",
                 "width": 20.0
               },
-              "type": "Deki2D::GradientComponent"
+              "type": "Deki2D::TextComponent"
             }
           ],
-          "id": 3,
-          "name": "Sky",
+          "id": 4,
+          "name": "BodyText",
           "transform": {
             "rotation": 0.0,
             "scaleX": 1.0,
@@ -70,24 +78,88 @@
             {
               "properties": {
                 "align": "Center",
+                "alphaMode": "Blend",
                 "color": "#FFFFFFFF",
+                "decorationColor": "#000000FF",
                 "font": {
                   "guid": "2cf99ad7-1ca9-11f9-aa25-270e7509cea9",
                   "source": "50774318-5403-454d-a5e9-b71e66892535"
                 },
                 "fontSize": 16,
                 "height": 2.0,
+                "ignoreClip": false,
+                "pixelScale": 1,
                 "pixelSnap": true,
                 "sortingOrder": 1,
-                "text": "Hello, Deki",
+                "text": "Deki Store",
                 "verticalAlign": "Middle",
                 "width": 20.0
               },
               "type": "Deki2D::TextComponent"
             }
           ],
-          "id": 4,
-          "name": "Hello",
+          "id": 9,
+          "name": "TitleText",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "align": "Center",
+                "alphaMode": "Blend",
+                "color": "#FFFFFFFF",
+                "decorationColor": "#000000FF",
+                "font": {
+                  "guid": "2cf99cd7-1ca9-155f-aa25-270e7509cea9",
+                  "source": "50774318-5403-454d-a5e9-b71e66892535"
+                },
+                "fontSize": 10,
+                "height": 2.0,
+                "ignoreClip": false,
+                "pixelScale": 1,
+                "pixelSnap": true,
+                "sortingOrder": 1,
+                "text": "Deki Store",
+                "verticalAlign": "Middle",
+                "width": 20.0
+              },
+              "type": "Deki2D::TextComponent"
+            }
+          ],
+          "id": 7,
+          "name": "SmallText",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "bodyText": 4,
+                "smallText": 7,
+                "titleText": 9
+              },
+              "type": "StoreApp"
+            }
+          ],
+          "id": 10,
+          "name": "Store",
           "transform": {
             "rotation": 0.0,
             "scaleX": 1.0,

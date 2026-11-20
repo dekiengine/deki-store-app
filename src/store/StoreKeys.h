@@ -16,9 +16,9 @@ namespace Store
 constexpr int64_t kMinimumSequence = 1;
 
 /// The trusted public keys: the store's daily key and its backup key
-/// (deki-store-files/keys.json). A local build made with
-/// DEKI_STORE_TEST_KEYS also trusts the throwaway test key, so a store served
-/// from this computer can be tried; a release never does.
+/// (deki-store-files/keys.json). The editor's Play view, and a build made
+/// with DEKI_STORE_TEST_KEYS, also trust the throwaway test key, so a store
+/// served from this computer can be tried; a release never does.
 const DekiStore::TrustedKey* TrustedKeys(size_t& count);
 
 }  // namespace Store

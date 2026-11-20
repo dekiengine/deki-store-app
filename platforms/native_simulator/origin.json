@@ -1,0 +1,38 @@
+{
+  "files": {
+    "boot.scene": "483e4ae5b6346fab"
+  },
+  "package": "deki-desktop-integration",
+  "platform": {
+    "bootScene": "platforms/native_simulator/boot.scene",
+    "colorFormat": "RGB565",
+    "cxxFlags": [
+      "-O0",
+      "-g"
+    ],
+    "defines": [
+      "DEBUG",
+      "DEKI_LOG_ENABLED",
+      "DEKI_3D_TILE_SIZE=128"
+    ],
+    "displayName": "Desktop",
+    "family": "native",
+    "framework": "native",
+    "frameworkOptions": {
+      "displayBus": "SOFTWARE",
+      "displayDriver": "SDL3"
+    },
+    "id": "native_simulator",
+    "provides": [
+      "hosted",
+      "posix-process",
+      "filesystem",
+      "threads",
+      "sdl3",
+      "opengl"
+    ],
+    "screenHeight": 240,
+    "screenWidth": 320
+  },
+  "version": "0.40.0"
+}

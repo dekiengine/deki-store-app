@@ -1,0 +1,62 @@
+{
+  "lockVersion": 1,
+  "packages": {
+    "deki-2d": {
+      "displayName": "deki-2d",
+      "installedVersion": "0.40.0",
+      "name": "deki-2d",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-rendering",
+        "deki-input"
+      ],
+      "source": "custom"
+    },
+    "deki-desktop-integration": {
+      "commit": "cd4df417bd188c9679077bfd29fa51f6b4d409ef",
+      "displayName": "deki-desktop-integration",
+      "installedVersion": "0.40.0",
+      "name": "deki-desktop-integration",
+      "packageType": "deki_package",
+      "source": "custom"
+    },
+    "deki-http": {
+      "description": "HTTP client facade with WinHTTP and curl backends",
+      "displayName": "",
+      "installedVersion": "0.40.0",
+      "name": "deki-http",
+      "packageType": "deki_package",
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-http"
+    },
+    "deki-input": {
+      "commit": "2e4c00fb79ad3c47eb1e35f83873c7226651174a",
+      "displayName": "deki-input",
+      "installedVersion": "0.40.0",
+      "name": "deki-input",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-2d",
+      "source": "custom"
+    },
+    "deki-rendering": {
+      "commit": "2b5abbb6c3cb5c1aa89475e514859ead4cecbf86",
+      "displayName": "deki-rendering",
+      "installedVersion": "0.40.0",
+      "name": "deki-rendering",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-2d",
+      "source": "custom"
+    },
+    "deki-sdl3-integration": {
+      "commit": "2515010867351c215c8351310d61bd98c202b856",
+      "displayName": "deki-sdl3-integration",
+      "installedVersion": "0.40.0",
+      "name": "deki-sdl3-integration",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-input"
+      ],
+      "source": "custom"
+    }
+  }
+}

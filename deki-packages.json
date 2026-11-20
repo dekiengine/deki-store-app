@@ -1,19 +1,24 @@
 {
   "packages": {
     "deki-2d": {
-      "version": "*"
+      "editable": true,
+      "version": "0.40.0"
     },
     "deki-desktop-integration": {
-      "version": "*"
+      "version": "0.40.0"
+    },
+    "deki-http": {
+      "editable": true,
+      "version": "0.40.0"
     },
     "deki-input": {
-      "version": "*"
+      "version": "0.40.0"
     },
     "deki-rendering": {
-      "version": "*"
+      "version": "0.40.0"
     },
     "deki-sdl3-integration": {
-      "version": "*"
+      "version": "0.40.0"
     }
   },
   "schemaVersion": 1
