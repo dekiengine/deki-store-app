@@ -24,21 +24,29 @@ namespace
 constexpr float kWidth = 320.0f;
 constexpr float kHeight = 240.0f;
 constexpr float kPixelsPerMeter = 16.0f;
-constexpr float kMargin = 14.0f;
+constexpr float kMargin = 14.0f;  // the app page's sides
+constexpr float kSide = 12.0f;    // the shelf's sides
 
-constexpr float kTabsY = 36.0f;
-constexpr float kListTop = 60.0f;
+constexpr float kTabsY = 8.0f;
+constexpr float kTabX[4] = { 10.0f, 44.0f, 102.0f, 154.0f };
+constexpr float kTabW[4] = { 34.0f, 58.0f, 52.0f, 72.0f };
+constexpr float kListTop = 34.0f;
 constexpr float kListBottom = kHeight;
-constexpr float kRowHeight = 54.0f;
-constexpr float kListPad = 6.0f;  // above the first app
+constexpr float kRowHeight = 58.0f;
+constexpr float kListPad = 4.0f;  // above the first app
+constexpr float kBannerWidth = kWidth - 2 * kSide;
 constexpr float kBannerHeight = 104.0f;
-constexpr float kBannerStep = kBannerHeight + 10.0f;
+constexpr float kBannerStep = kBannerHeight + 12.0f;
+constexpr float kFadeTop = 30.0f;    // where the banner's fade starts, from its top
 constexpr float kBottomRoom = 6.0f;  // under the last app
 constexpr int kRowSlots = 5;         // what fits in the list, and one coming in
 
 constexpr int kPictureWidth = 64;
 constexpr int kPictureHeight = 48;
-constexpr int kBannerPictureWidth = 292;
+constexpr float kRowTextX = kSide + kPictureWidth + 10;
+constexpr float kRowTextW = 150.0f;
+constexpr float kActionW = 64.0f;
+constexpr float kActionH = 20.0f;
 constexpr int kPagePictureWidth = 136;
 constexpr int kPagePictureHeight = 102;
 
@@ -49,13 +57,13 @@ const Deki::Color kTop(20, 25, 43);
 const Deki::Color kBottom(9, 10, 16);
 const Deki::Color kText(242, 244, 250);
 const Deki::Color kDim(136, 145, 168);
-const Deki::Color kLine(32, 37, 56);
+const Deki::Color kFaint(96, 104, 128);
 const Deki::Color kAccent(92, 142, 255);
 const Deki::Color kGreen(76, 205, 140);
 const Deki::Color kOrange(255, 172, 66);
 const Deki::Color kRed(240, 96, 96);
 const Deki::Color kWait(28, 33, 50);
-const Deki::Color kStrip(13, 15, 24);
+const Deki::Color kShade(10, 12, 20);  // what the banner fades to under its name
 const Deki::Color kToast(38, 45, 72);
 
 const char* const kTabNames[4] = { "All", "Games", "Apps", "Installed" };
@@ -76,6 +84,48 @@ Deki::Color Mixed(const Deki::Color& color, float amount)
     const Deki::Color under(16, 20, 34);
     const auto mix = [amount](uint8_t a, uint8_t b) { return static_cast<uint8_t>(a + (b - a) * amount); };
     return Deki::Color(mix(under.r, color.r), mix(under.g, color.g), mix(under.b, color.b));
+}
+
+// `text` on one line of about `chars` characters: what does not fit ends in
+// "...", cut between characters.
+std::string OneLine(const std::string& text, size_t chars)
+{
+    if (text.size() <= chars)
+    {
+        return text;
+    }
+    size_t cut = chars - 3;
+    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80)
+    {
+        --cut;
+    }
+    return text.substr(0, cut) + "...";
+}
+
+// The device's name for the corner of the shelf: the model alone when the
+// whole name is long ("RG40XX H" for "Anbernic RG40XX H").
+std::string ShortName(const std::string& name)
+{
+    const size_t space = name.find(' ');
+    return name.size() > 14 && space != std::string::npos ? name.substr(space + 1) : name;
+}
+
+// A fade one pixel wide and `height` tall, from see-through at the top to
+// `color` at the bottom, easing in fast so text over the bottom half reads.
+// Stretched across whatever it darkens.
+Deki2D::Sprite* MakeFadeSprite(int height, const Deki::Color& color)
+{
+    Deki2D::Sprite* sprite = Deki2D::Sprite::CreateSolidRGBA(1, height, color.r, color.g, color.b, 0);
+    if (!sprite)
+    {
+        return nullptr;
+    }
+    for (int y = 0; y < height; ++y)
+    {
+        const float t = static_cast<float>(y) / static_cast<float>(height - 1);
+        sprite->data[y * 3 + 2] = static_cast<uint8_t>(242.0f * std::pow(t, 0.55f));  // RGB565 then alpha
+    }
+    return sprite;
 }
 
 std::string SizeText(uint32_t bytes)
@@ -163,6 +213,7 @@ StoreApp::~StoreApp()
     // The model first: its threads use the network and the installer.
     m_Model.reset();
     m_Pictures.reset();
+    delete m_FadeSprite;
     g_Origins.clear();
 }
 
@@ -256,8 +307,9 @@ void StoreApp::MakeBackground(Deki::Object* parent, int order)
 StoreApp::Action StoreApp::MakeAction(Deki::Object* parent, float x, float y, int order)
 {
     Action action;
-    action.back = MakeShape(parent, x, y, 58, 22, Mixed(kAccent, 0.22f), 11, order);
-    action.text = MakeText(parent, bodyText.Get(), x, y, 58, 22, kAccent, Deki2D::TextAlign::Center, order + 1);
+    action.back = MakeShape(parent, x, y, kActionW, kActionH, Mixed(kAccent, 0.22f), kActionH / 2, order);
+    action.text =
+        MakeText(parent, bodyText.Get(), x, y, kActionW, kActionH, kAccent, Deki2D::TextAlign::Center, order + 1);
     return action;
 }
 
@@ -277,16 +329,17 @@ StoreApp::Button StoreApp::MakeButton(Deki::Object* parent, float x, float y, fl
 
 void StoreApp::BuildHeader()
 {
-    MakeText(m_Shelf, largeText.Get(), kMargin, 6, 180, 26, kText, Deki2D::TextAlign::Left, 21)->SetText("Store");
-    m_Device =
-        MakeText(m_Shelf, smallText.Get(), 190, 10, kWidth - kMargin - 190, 16, kDim, Deki2D::TextAlign::Right, 21);
+    // One line: the tabs on the left, the device on the right.
     for (int i = 0; i < 4; ++i)
     {
         m_TabTexts[i] =
-            MakeText(m_Shelf, bodyText.Get(), kMargin + i * 73.0f, kTabsY, 73, 16, kDim, Deki2D::TextAlign::Center, 22);
+            MakeText(m_Shelf, bodyText.Get(), kTabX[i], kTabsY, kTabW[i], 20, kDim, Deki2D::TextAlign::Center, 22);
         m_TabTexts[i]->SetText(kTabNames[i]);
     }
-    m_TabMark = MakeShape(m_Shelf, 0, kTabsY + 17, 18, 3, kAccent, 1.5f, 22);
+    m_TabMark = MakeShape(m_Shelf, 0, kTabsY + 20, 16, 2, kAccent, 1, 22);
+    const float deviceX = kTabX[3] + kTabW[3] + 4;
+    m_Device = MakeText(m_Shelf, smallText.Get(), deviceX, kTabsY, kWidth - 10 - deviceX, 20, kFaint,
+                        Deki2D::TextAlign::Right, 22);
 }
 
 void StoreApp::BuildShelf()
@@ -298,28 +351,31 @@ void StoreApp::BuildShelf()
     clip->width = kWidth / kPixelsPerMeter;
     clip->height = (kListBottom - kListTop) / kPixelsPerMeter;
 
-    m_Highlight = MakeShape(m_List, 8, kListTop, kWidth - 16, kRowHeight, Deki::Color(26, 31, 50), 8, -5);
+    m_Highlight = MakeShape(m_List, 6, kListTop, kWidth - 12, kRowHeight, Deki::Color(26, 31, 50), 10, -5);
 
-    // The banner: a wide picture cut to a band, with a strip along its foot.
-    m_Banner.root = MakeGroup("Banner", m_List, kWidth / 2, kListTop);
-    const float bannerCenter = kListTop + kBannerHeight / 2;
-    Deki::Object* window = MakeGroup("BannerPicture", m_Banner.root, kWidth / 2, bannerCenter);
+    // The banner: a wide picture cut to a band, fading dark at its foot under
+    // the app's name.
+    const float top = kListTop;
+    m_Banner.root = MakeGroup("Banner", m_List, kWidth / 2, top);
+    Deki::Object* window = MakeGroup("BannerPicture", m_Banner.root, kWidth / 2, top + kBannerHeight / 2);
     auto* cut = window->AddComponent<Deki2D::ClipComponent>();
-    cut->width = (kWidth - 2 * kMargin) / kPixelsPerMeter;
+    cut->width = kBannerWidth / kPixelsPerMeter;
     cut->height = kBannerHeight / kPixelsPerMeter;
     cut->sortingOrder = 2;
-    m_Banner.frame = MakeShape(m_Banner.root, kMargin, kListTop, kWidth - 2 * kMargin, kBannerHeight - 40, kWait, 4, 1);
-    m_Banner.picture = MakePicture(window, kWidth / 2, bannerCenter, 2);
-    m_Banner.strip =
-        MakeShape(m_Banner.root, kMargin, kListTop + kBannerHeight - 40, kWidth - 2 * kMargin, 40, kStrip, 0, 3);
-    m_Banner.label = MakeText(m_Banner.root, smallText.Get(), kMargin + 10, kListTop + kBannerHeight - 38, 200, 13,
-                              kAccent, Deki2D::TextAlign::Left, 4);
+    m_Banner.frame = MakeShape(m_Banner.root, kSide, top, kBannerWidth, kBannerHeight, kWait, 4, 1);
+    m_Banner.picture = MakePicture(window, kWidth / 2, top + kBannerHeight / 2, 2);
+    const float fadeHeight = kBannerHeight - kFadeTop;
+    m_FadeSprite = MakeFadeSprite(static_cast<int>(fadeHeight), kShade);
+    m_Banner.fade = MakePicture(m_Banner.root, kWidth / 2, top + kFadeTop + fadeHeight / 2, 3);
+    m_Banner.fade->sprite = m_FadeSprite;
+    m_Banner.fade->GetOwner()->SetScale(kBannerWidth, 1.0f);
+    m_Banner.label =
+        MakeText(m_Banner.root, smallText.Get(), kSide + 12, top + 58, 160, 12, kAccent, Deki2D::TextAlign::Left, 4);
     m_Banner.label->SetText("FEATURED");
-    m_Banner.name = MakeText(m_Banner.root, titleText.Get(), kMargin + 10, kListTop + kBannerHeight - 25, 200, 20,
-                             kText, Deki2D::TextAlign::Left, 4);
-    m_Banner.action = MakeAction(m_Banner.root, kWidth - kMargin - 68, kListTop + kBannerHeight - 31, 4);
-    m_Banner.ring =
-        MakeShape(m_Banner.root, kMargin - 3, kListTop - 3, kWidth - 2 * kMargin + 6, kBannerHeight + 6, kAccent, 6, 5);
+    m_Banner.name =
+        MakeText(m_Banner.root, largeText.Get(), kSide + 12, top + 71, 200, 24, kText, Deki2D::TextAlign::Left, 4);
+    m_Banner.action = MakeAction(m_Banner.root, kSide + kBannerWidth - 10 - kActionW, top + 74, 4);
+    m_Banner.ring = MakeShape(m_Banner.root, kSide - 3, top - 3, kBannerWidth + 6, kBannerHeight + 6, kAccent, 6, 6);
     m_Banner.ring->lineWidth = 2.0f / kPixelsPerMeter;
     m_Banner.root->SetActive(false);
 
@@ -327,15 +383,16 @@ void StoreApp::BuildShelf()
     m_RowSlots.resize(kRowSlots);
     for (Row& row : m_RowSlots)
     {
-        row.root = MakeGroup("Row", m_List, kWidth / 2, kListTop);
-        const float x = kMargin + kPictureWidth + 10;
-        row.frame = MakeShape(row.root, kMargin, kListTop + 3, kPictureWidth, kPictureHeight, kWait, 6, 1);
-        row.picture = MakePicture(row.root, kMargin + kPictureWidth / 2.0f, kListTop + 3 + kPictureHeight / 2.0f, 2);
-        row.name = MakeText(row.root, titleText.Get(), x, kListTop + 8, 150, 20, kText, Deki2D::TextAlign::Left, 2);
-        row.sub = MakeText(row.root, smallText.Get(), x, kListTop + 28, 150, 14, kDim, Deki2D::TextAlign::Left, 2);
-        row.action = MakeAction(row.root, kWidth - kMargin - 58, kListTop + 16, 1);
-        row.line = MakeShape(row.root, x, kListTop + kRowHeight - 1, kWidth - kMargin - x, 1, kLine, 0, 1);
-        row.progress = MakeShape(row.root, x, kListTop + kRowHeight - 2, 1, 2, kAccent, 1, 2);
+        row.root = MakeGroup("Row", m_List, kWidth / 2, top);
+        const float py = top + (kRowHeight - kPictureHeight) / 2;
+        row.frame = MakeShape(row.root, kSide, py, kPictureWidth, kPictureHeight, kWait, 4, 1);
+        row.picture = MakePicture(row.root, kSide + kPictureWidth / 2.0f, py + kPictureHeight / 2.0f, 2);
+        row.name =
+            MakeText(row.root, titleText.Get(), kRowTextX, top + 10, kRowTextW, 18, kText, Deki2D::TextAlign::Left, 2);
+        row.sub =
+            MakeText(row.root, smallText.Get(), kRowTextX, top + 29, kRowTextW, 14, kDim, Deki2D::TextAlign::Left, 2);
+        row.action = MakeAction(row.root, kWidth - kSide - kActionW, top + (kRowHeight - kActionH) / 2, 1);
+        row.progress = MakeShape(row.root, kRowTextX, top + kRowHeight - 6, 1, 2, kAccent, 1, 2);
         row.root->SetActive(false);
     }
     m_Empty =
@@ -522,14 +579,15 @@ Deki2D::Sprite* StoreApp::PictureFor(const Store::AppRow& row, int width, int he
 
 void StoreApp::ShowHeader(float deltaMs)
 {
-    SetText(m_Device, m_Model->Refreshing() ? "Updating..." : m_Model->Device().name);
-    const float target = kMargin + static_cast<int>(m_Tab) * 73.0f + 36.5f;
+    SetText(m_Device, m_Model->Refreshing() ? "Updating..." : ShortName(m_Model->Device().name));
+    const int tab = static_cast<int>(m_Tab);
+    const float target = kTabX[tab] + kTabW[tab] / 2;
     if (m_TabMarkX < 0)
     {
         m_TabMarkX = target;
     }
     Ease(m_TabMarkX, target, deltaMs);
-    Place(m_TabMark->GetOwner(), m_TabMarkX, kTabsY + 18.5f);
+    Place(m_TabMark->GetOwner(), m_TabMarkX, kTabsY + 21);
     for (int i = 0; i < 4; ++i)
     {
         m_TabTexts[i]->SetColor(i == static_cast<int>(m_Tab) ? kText : kDim);
@@ -560,8 +618,7 @@ void StoreApp::ShowAction(Action& action, const Store::AppRow& r)
     else if (r.state == Store::AppState::Installed)
     {
         text = "Installed";
-        color = kDim;
-        pill = false;
+        color = kGreen;
     }
     else
     {
@@ -580,7 +637,8 @@ void StoreApp::ShowBanner(const Store::AppRow& row, float top, bool picked)
     SetText(m_Banner.name, row.name);
     ShowAction(m_Banner.action, row);
     m_Banner.ring->GetOwner()->SetActive(picked);
-    Deki2D::Sprite* picture = PictureFor(row, kBannerPictureWidth, 4 * kBannerPictureWidth);
+    const int width = static_cast<int>(kBannerWidth);
+    Deki2D::Sprite* picture = PictureFor(row, width, 4 * width);
     SetPicture(m_Banner.picture, picture);
     m_Banner.picture->GetOwner()->SetActive(picture != nullptr);
 }
@@ -655,20 +713,7 @@ void StoreApp::ShowShelf(float deltaMs)
         Place(slot.root, kWidth / 2, kListTop + ItemTop(index) - m_ScrollShown);
 
         SetText(slot.name, r.name);
-        std::string sub = r.state == Store::AppState::Gone ? "Not in the store" : (r.isGame ? "Game" : "App");
-        if (r.mark == DekiStore::DeviceMark::Verified)
-        {
-            sub += "   Verified here";
-        }
-        else if (r.mark == DekiStore::DeviceMark::Tested)
-        {
-            sub += "   Tested here";
-        }
-        else if (r.sizeBytes > 0)
-        {
-            sub += "   " + SizeText(r.sizeBytes);
-        }
-        SetText(slot.sub, sub);
+        SetText(slot.sub, r.state == Store::AppState::Gone ? "Not in the store" : OneLine(r.summary, 27));
         ShowAction(slot.action, r);
 
         const bool downloading =
@@ -676,13 +721,10 @@ void StoreApp::ShowShelf(float deltaMs)
         slot.progress->GetOwner()->SetActive(downloading);
         if (downloading)
         {
-            const float x = kMargin + kPictureWidth + 10;
-            const float full = kWidth - kMargin - x;
-            const float done = std::max(1.0f, full * static_cast<float>(job.received) / job.total);
+            const float done = std::max(1.0f, kRowTextW * static_cast<float>(job.received) / job.total);
             slot.progress->SetSize(done / kPixelsPerMeter, 2 / kPixelsPerMeter);
-            Place(slot.progress->GetOwner(), x + done / 2, kListTop + kRowHeight - 1);
+            Place(slot.progress->GetOwner(), kRowTextX + done / 2, kListTop + kRowHeight - 5);
         }
-        slot.line->GetOwner()->SetActive(index + 1 < count);
 
         Deki2D::Sprite* picture = PictureFor(r, kPictureWidth, kPictureHeight);
         SetPicture(slot.picture, picture);
@@ -843,17 +885,7 @@ void StoreApp::ShowToast(float deltaMs)
         text = m_Model->Message();
     }
 
-    // One line: what does not fit ends in "...", cut between characters.
-    constexpr size_t kChars = 52;
-    if (text.size() > kChars)
-    {
-        size_t cut = kChars - 3;
-        while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80)
-        {
-            --cut;
-        }
-        text = text.substr(0, cut) + "...";
-    }
+    text = OneLine(text, 52);
     if (text != m_ToastShown)
     {
         m_ToastShown = text;
@@ -1116,10 +1148,12 @@ void StoreApp::OnTap(float x, float y)
     }
     if (y >= kTabsY - 4 && y < kListTop - 2)
     {
-        const int tab = static_cast<int>((x - kMargin) / 73.0f);
-        if (x >= kMargin && tab >= 0 && tab < 4)
+        for (int tab = 0; tab < 4; ++tab)
         {
-            SelectTab(static_cast<Tab>(tab));
+            if (x >= kTabX[tab] && x < kTabX[tab] + kTabW[tab])
+            {
+                SelectTab(static_cast<Tab>(tab));
+            }
         }
         return;
     }

@@ -69,7 +69,6 @@ private:
         Deki2D::TextComponent* name = nullptr;
         Deki2D::TextComponent* sub = nullptr;
         Action action;
-        Deki2D::ShapeComponent* line = nullptr;      // the hairline under it
         Deki2D::ShapeComponent* progress = nullptr;  // under it while it downloads
         int index = -1;
     };
@@ -80,7 +79,7 @@ private:
         Deki::Object* root = nullptr;
         Deki2D::ShapeComponent* frame = nullptr;
         Deki2D::SpriteComponent* picture = nullptr;
-        Deki2D::ShapeComponent* strip = nullptr;
+        Deki2D::SpriteComponent* fade = nullptr;  // darkens its foot, under the name
         Deki2D::TextComponent* label = nullptr;
         Deki2D::TextComponent* name = nullptr;
         Action action;
@@ -154,6 +153,7 @@ private:
     std::unique_ptr<Store::AnbernicInstall> m_Installer;
     std::unique_ptr<Store::StoreModel> m_Model;
     std::unique_ptr<Store::PictureCache> m_Pictures;
+    Deki2D::Sprite* m_FadeSprite = nullptr;  // see-through at the top to dark at the bottom, one pixel wide
     size_t m_InputCallback = 0;
     bool m_Listening = false;
 
