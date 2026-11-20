@@ -38,7 +38,10 @@ float ShadeTop(float at, float length)
     {
         return 0.0f;
     }
-    return 0.95f * std::pow(std::max(0.0f, 1.0f - at / length), 1.1f);
+    // Fully dark for the first half, behind a bar of words, then gone by
+    // `length`, smoothly.
+    const float t = std::clamp((at - length / 2) / (length / 2), 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
 }
 
 float ShadeBottom(float at, float length)

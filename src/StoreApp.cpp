@@ -66,7 +66,7 @@ constexpr float kToastMs = 4000.0f;  // how long a message stays
 
 // How the pictures are shown. The one behind the shelf is dark at its left
 // and its top and foot, so the words and the row over it can be read.
-const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 250, 40, 110 };
+const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 250, 70, 110 };
 const Store::PictureStyle kTileStyle{ kTileW, kTileH, 9 };
 const Store::PictureStyle kBigTileStyle{ kBigW, kBigH, 10 };
 const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
