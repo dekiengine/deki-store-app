@@ -1,0 +1,42 @@
+{
+  "passkey": {
+    "id": "7_SLgIy2I1wQGPFwgraDyQ",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfHCKM00bO9zpEZnnHuh8hGSRtqEYs7M7Evy8-J0qXsdKvgKituga6FFuTEjiqzl6E38MWcBQT2PLqXXBesM-Ag"
+  },
+  "upload": "00000000000000000000000000000001",
+  "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "approve": {
+    "action": "approve",
+    "subject": "00000000000000000000000000000001",
+    "purpose": "[\"approve\",\"00000000000000000000000000000001\",\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"Welcome, ゲーム été.\\nTwo lines.\"]",
+    "nonce": "WW3VCVC0Y6axVLDf9X6yUmg-rE7HNnfWi5Zjax_M9t0",
+    "credential_id": "7_SLgIy2I1wQGPFwgraDyQ",
+    "client_data": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidFBqaEJWZTc2NUVSYlRROHJhUGluR0pqcU0tWUx5d19aRTduT3p0ZTV6RSIsIm9yaWdpbiI6Imh0dHBzOi8vYWRtaW4uZGVraWVuZ2luZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+    "authenticator_data": "zORviCPvIdAk3-kWSyw4EPlL0ytfnWNI8d8Qdlhf-SEFAAAAAA",
+    "signature": "MEYCIQCp51D-atOrmFcIwhB8l_NYLovIMtTlLetoUNmBBcyuJAIhAK2NoX7rc033pUAtx8SW8FGrDFC5odnAyDsA0bBoJD7k"
+  },
+  "pull": {
+    "action": "pull",
+    "subject": "com.example.game",
+    "purpose": "[\"pull\",\"com.example.game\",\"It sends data it did not say it would.\"]",
+    "nonce": "jbbs8u-OQ0nEsaxUlHV0hYJTnXuB0Lh51V3j_PvrEQk",
+    "credential_id": "7_SLgIy2I1wQGPFwgraDyQ",
+    "client_data": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiOEEwUGJjMnVGYWpJWnRhMl83RnZEcThvSnA2ZDBITTJZcjZZWmQzMVBGWSIsIm9yaWdpbiI6Imh0dHBzOi8vYWRtaW4uZGVraWVuZ2luZS5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+    "authenticator_data": "zORviCPvIdAk3-kWSyw4EPlL0ytfnWNI8d8Qdlhf-SEFAAAAAA",
+    "signature": "MEQCIBpLdMAkQZDz-UWzpJC1w-qT3KKzIDRtSmA2ZZ46hKPJAiA2LtqG1M60SUVzTMICmXFBe5VJeWsv61wqmA_4Vbi1QA"
+  },
+  "signatures": [
+    {
+      "message": "",
+      "signature": "MEUCIQC_grfVZRev2Hnt9nWQOuB5BqVvaR1wk6jU08wCVqsXrQIgJms8HIAS4a9EbOTcL4mCCwehemXphjzv-JFc-280HBA"
+    },
+    {
+      "message": "deki",
+      "signature": "MEQCIE_GeX9n3UQKE7EjiCx8_KU0kloM-_FTLgjQ3-URrGixAiA0tAIelFmprG79bJN2yVE7nc3uUzvl7cc7SEaWDawMkw"
+    },
+    {
+      "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "signature": "MEUCIFqp8BmlY0OnTxYr-QnxFH5HIF7wKZNMjObYkabIjA3cAiEAuks_o1HWHVzb6V70FgdqtfXaexOZcqpnmHdyhTDiu50"
+    }
+  ]
+}

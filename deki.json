@@ -1,0 +1,15 @@
+{
+  "activePlatformId": "native_simulator",
+  "engine": "deki",
+  "engineVersion": "0.40.1",
+  "forceIncludeGuids": [],
+  "lastSavedBy": "0.40.1",
+  "name": "deki-store-app",
+  "renderPipelineGuid": "",
+  "startupScene": "scenes/main.scene",
+  "structure": "v5",
+  "tags": [
+    "transform_2d"
+  ],
+  "version": "1.0"
+}
