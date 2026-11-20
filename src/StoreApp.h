@@ -3,6 +3,7 @@
 #include <deki/Engine.h>
 #include <deki/reflection/ObjectRef.h>
 
+#include "ClipComponent.h"
 #include "GradientComponent.h"
 #include "IDekiInput.h"
 #include "ShapeComponent.h"
@@ -19,7 +20,8 @@
 #include <vector>
 
 DEKI_CATEGORY("App")
-DEKI_DESCRIPTION("The Deki Store: find apps for this device, install them, update them and remove them. Works with a "
+DEKI_DESCRIPTION("The Deki Store: find apps for this device, install them, "
+                 "update them and remove them. Works with a "
                  "touch screen, a mouse and buttons.")
 class StoreApp : public Deki::Component
 {
@@ -50,6 +52,13 @@ private:
         Installed,
     };
 
+    // The pill that says what a tap on an app leads to.
+    struct Action
+    {
+        Deki2D::ShapeComponent* back = nullptr;
+        Deki2D::TextComponent* text = nullptr;
+    };
+
     // One row of the shelf. There are only as many as fit on the screen; as
     // the shelf scrolls they show other apps.
     struct Row
@@ -58,13 +67,25 @@ private:
         Deki2D::ShapeComponent* frame = nullptr;  // behind the picture while it loads
         Deki2D::SpriteComponent* picture = nullptr;
         Deki2D::TextComponent* name = nullptr;
-        Deki2D::TextComponent* meta = nullptr;
-        Deki2D::TextComponent* mark = nullptr;
-        Deki2D::ShapeComponent* action = nullptr;
-        Deki2D::TextComponent* actionText = nullptr;
+        Deki2D::TextComponent* sub = nullptr;
+        Action action;
         Deki2D::ShapeComponent* line = nullptr;      // the hairline under it
         Deki2D::ShapeComponent* progress = nullptr;  // under it while it downloads
         int index = -1;
+    };
+
+    // The app at the top of All, shown large.
+    struct Banner
+    {
+        Deki::Object* root = nullptr;
+        Deki2D::ShapeComponent* frame = nullptr;
+        Deki2D::SpriteComponent* picture = nullptr;
+        Deki2D::ShapeComponent* strip = nullptr;
+        Deki2D::TextComponent* label = nullptr;
+        Deki2D::TextComponent* name = nullptr;
+        Action action;
+        Deki2D::ShapeComponent* ring = nullptr;  // around it when picked with buttons
+        bool shown = false;
     };
 
     struct Button
@@ -79,26 +100,40 @@ private:
         float h = 0;
     };
 
-    // Making the screens.
-    Deki::Object* MakeObject(const char* name, Deki::Object* parent);
+    // Making the screens. Positions are screen pixels from the top left of
+    // the 320 x 240 layout; a parent made with MakeGroup keeps its own place
+    // in screen pixels, which its children's are taken from.
+    Deki::Object* MakeGroup(const char* name, Deki::Object* parent, float x, float y);
     Deki2D::ShapeComponent* MakeShape(Deki::Object* parent, float x, float y, float w, float h,
                                       const Deki::Color& color, float radius, int order);
     Deki2D::TextComponent* MakeText(Deki::Object* parent, Deki2D::TextComponent* size, float x, float y, float w,
                                     float h, const Deki::Color& color, Deki2D::TextAlign align, int order);
     Deki2D::SpriteComponent* MakePicture(Deki::Object* parent, float x, float y, int order);
+    void MakeBackground(Deki::Object* parent, int order);
+    Action MakeAction(Deki::Object* parent, float x, float y, int order);
     Button MakeButton(Deki::Object* parent, float x, float y, float w, float h);
     void Place(Deki::Object* object, float x, float y);
-    static void SetTreeActive(Deki::Object* object, bool active);
+    Deki::Object* MakeObject(const char* name, Deki::Object* parent);
+    void BuildHeader();
     void BuildShelf();
     void BuildPage();
 
     // Showing what is.
     void ShowHeader(float deltaMs);
     void ShowShelf(float deltaMs);
+    void ShowBanner(const Store::AppRow& row, float top, bool picked);
+    void ShowAction(Action& action, const Store::AppRow& row);
     void ShowPage();
     void ShowToast(float deltaMs);
     static void SetText(Deki2D::TextComponent* text, const std::string& value);
     static void SetPicture(Deki2D::SpriteComponent* picture, Deki2D::Sprite* sprite);
+
+    // Where each app sits in the list.
+    bool HasBanner() const;
+    float ItemTop(int index) const;
+    float ItemHeight(int index) const;
+    float ContentHeight() const;
+    int ItemAt(float y) const;
 
     // What the person does.
     void OnInput(const DekiInput::InputEvent& event);
@@ -124,16 +159,16 @@ private:
 
     Deki::Object* m_Root = nullptr;
     Deki::Object* m_Shelf = nullptr;
+    Deki::Object* m_List = nullptr;  // clips the rows to the space under the tabs
     Deki::Object* m_Page = nullptr;
-    Deki2D::TextComponent* m_Title = nullptr;
     Deki2D::TextComponent* m_Device = nullptr;
     Deki2D::TextComponent* m_TabTexts[4] = {};
     Deki2D::ShapeComponent* m_TabMark = nullptr;
     Deki2D::ShapeComponent* m_Highlight = nullptr;
     Deki2D::TextComponent* m_Empty = nullptr;
+    Banner m_Banner;
     std::vector<Row> m_RowSlots;
 
-    Deki2D::TextComponent* m_Back = nullptr;
     Deki2D::ShapeComponent* m_PageFrame = nullptr;
     Deki2D::SpriteComponent* m_PagePicture = nullptr;
     Deki2D::TextComponent* m_PageName = nullptr;
@@ -156,10 +191,14 @@ private:
     int m_Selected = 0;
     float m_Scroll = 0;          // where the shelf is going, in pixels
     float m_ScrollShown = 0;     // where it is, easing there
-    float m_HighlightY = -1000;  // where the highlight is, easing to the row picked (-1000: not yet)
+    float m_HighlightY = -1000;  // where the highlight is, easing to the row
+                                 // picked (-1000: not yet)
     float m_TabMarkX = -1;       // where the tab's mark is, easing to the tab picked
     std::string m_PageId;        // the app whose page is open, or empty for the shelf
-    int m_ShownPage = -1;        // 0 the shelf, 1 a page, -1 nothing yet
+    std::string m_PageShown;     // the app the page shows, kept while it slides away
+    float m_Slide = 0;           // 0 the shelf, 1 the page, easing between
+    bool m_ShelfOn = true;
+    bool m_PageOn = true;
     int m_PageButton = 0;
     bool m_ConfirmRemove = false;
     bool m_UsedPointer = false;  // the last thing used was a finger or a mouse, not buttons
