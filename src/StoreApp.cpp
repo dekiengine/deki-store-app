@@ -34,11 +34,16 @@ constexpr float kTabW[4] = { 17.0f, 35.0f, 28.0f, 48.0f };
 constexpr float kBarY = 26.0f;
 constexpr float kBarW = 12.0f;
 
-// The app picked, over its picture: what it is, its name and what it does.
-constexpr float kKindY = 44.0f;
-constexpr float kNameY = 56.0f;
-constexpr float kSummaryY = 88.0f;
-constexpr float kSummaryW = 196.0f;
+// The app picked: its picture as a card on the right, and what it is, its
+// name and what it does to the left of it.
+constexpr int kCardW = 140;
+constexpr int kCardH = 105;
+constexpr float kCardX = kWidth - kMargin + 2 - kCardW;
+constexpr float kCardY = 40.0f;
+constexpr float kInfoW = kCardX - 10 - kMargin;
+constexpr float kKindY = 46.0f;
+constexpr float kNameY = 58.0f;
+constexpr float kSummaryY = 86.0f;
 
 // The row of pictures along the foot. The one picked is larger; their feet
 // line up.
@@ -64,9 +69,8 @@ constexpr float kToastY = 218.0f;
 constexpr float kToastH = 20.0f;
 constexpr float kToastMs = 4000.0f;  // how long a message stays
 
-// How the pictures are shown. The one behind the shelf is dark at its left
-// and its top and foot, so the words and the row over it can be read.
-const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 320, 70, 110 };
+// How the pictures are shown.
+const Store::PictureStyle kCardStyle{ kCardW, kCardH, 12 };
 const Store::PictureStyle kTileStyle{ kTileW, kTileH, 9 };
 const Store::PictureStyle kBigTileStyle{ kBigW, kBigH, 10 };
 const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
@@ -74,8 +78,6 @@ const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
 const Deki::Color kBg(9, 10, 15);
 const Deki::Color kText(246, 247, 250);
 const Deki::Color kSoft(190, 196, 210);
-const Deki::Color kSummaryInk(218, 222, 232);  // over a picture: a little brighter than kSoft
-const Deki::Color kShadow(0, 0, 0);
 const Deki::Color kDim(128, 136, 156);
 const Deki::Color kTabOff(150, 156, 172);
 const Deki::Color kAccent(82, 140, 255);
@@ -398,38 +400,26 @@ void StoreApp::BuildHeader()
 
 void StoreApp::BuildShelf()
 {
-    // The background, then the picked app's picture over it, filling the
-    // screen: the one before under the one now, which fades in.
-    MakeShape(m_Shelf, 0, 0, kWidth, kHeight, kBg, 0, -30);
+    // The background, glowing faintly in the picked app's colour.
+    m_Glow = MakeGlow(m_Shelf, -30);
+
+    // The picked app's picture as a card: the one before under the one now,
+    // which fades in, over a frame that shows while it loads.
+    m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
+    MakeShape(m_Info, kCardX, kCardY, kCardW, kCardH, kWait, 12, 1);
     for (int i = 0; i < 2; ++i)
     {
-        m_Heroes[i] = MakePicture(m_Shelf, kWidth / 2, kHeight / 2, -21 + i);
+        m_Heroes[i] = MakePicture(m_Info, kCardX + kCardW / 2.0f, kCardY + kCardH / 2.0f, 2 + i);
         m_Heroes[i]->GetOwner()->SetActive(false);
     }
 
-    // What it is, on the dark left of the picture. Everything else is on its
-    // page, which pressing it opens.
-    m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
-    // Each over a dark copy of itself a pixel down and right, so its edges
-    // stay clear over a busy picture.
-    Deki2D::TextComponent* hero = heroText.Get() ? heroText.Get() : largeText.Get();
-    for (int shadow = 1; shadow >= 0; --shadow)
-    {
-        const float d = static_cast<float>(shadow);
-        const int order = 4 - shadow;
-        Deki2D::TextComponent* kind = MakeText(m_Info, labelText.Get(), kMargin + d, kKindY + d, 200, 12,
-                                               shadow ? kShadow : kAccentLight, Deki2D::TextAlign::Left, order);
-        Deki2D::TextComponent* name = MakeText(m_Info, hero, kMargin + d, kNameY + d, 240, 30, shadow ? kShadow : kText,
-                                               Deki2D::TextAlign::Left, order);
-        Deki2D::TextComponent* summary = MakeText(m_Info, smallText.Get(), kMargin + d, kSummaryY + d, kSummaryW, 28,
-                                                  shadow ? kShadow : kSummaryInk, Deki2D::TextAlign::Left, order);
-        summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
-        Deki2D::TextComponent** into[3] = { shadow ? &m_KindShadow : &m_Kind, shadow ? &m_NameShadow : &m_Name,
-                                            shadow ? &m_SummaryShadow : &m_Summary };
-        *into[0] = kind;
-        *into[1] = name;
-        *into[2] = summary;
-    }
+    // What it is, to the left of it. Everything else is on its page, which
+    // pressing it opens.
+    Deki2D::TextComponent* name = heroText.Get() ? heroText.Get() : largeText.Get();
+    m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, kInfoW, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
+    m_Name = MakeText(m_Info, name, kMargin, kNameY, kInfoW + 8, 26, kText, Deki2D::TextAlign::Left, 4);
+    m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kInfoW, 56, kSoft, Deki2D::TextAlign::Left, 4);
+    m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
 
     // The row of pictures, each made at the top left and moved as a whole.
     m_Tiles.resize(kTileSlots);
@@ -530,6 +520,7 @@ void StoreApp::Start()
 
     // The screens.
     m_Root = MakeGroup("Store", GetOwner(), kWidth / 2, kHeight / 2);
+    std::copy(kDefaultGlow, kDefaultGlow + 3, m_GlowShown);
     std::copy(kDefaultGlow, kDefaultGlow + 3, m_PageGlowShown);
     m_Shelf = MakeGroup("Shelf", m_Root, kWidth / 2, kHeight / 2);
     BuildHeader();
@@ -685,7 +676,7 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
 {
     // A new picture fades in over the one before once it has come. An app
     // with no picture fades to the background.
-    Deki2D::Sprite* want = row ? PictureFor(*row, kHeroStyle) : nullptr;
+    Deki2D::Sprite* want = row ? PictureFor(*row, kCardStyle) : nullptr;
     const bool none = !row || !row->app || row->app->screenshots.empty();
     if (want != m_HeroNow && (want || none))
     {
@@ -782,6 +773,7 @@ void StoreApp::ShowShelf(float deltaMs)
     m_Selected = std::clamp(m_Selected, 0, std::max(0, count - 1));
     const Store::AppRow* row = count > 0 ? &m_Rows[m_Selected] : nullptr;
     ShowHero(row, deltaMs);
+    ShowGlow(m_Glow, row, m_GlowShown);
     ShowTiles(deltaMs);
     SetShown(m_Info, row != nullptr);
 
@@ -830,11 +822,8 @@ void StoreApp::ShowShelf(float deltaMs)
         SetText(m_Kind, row->isGame ? "GAME" : "APP");
         m_Kind->SetColor(kAccentLight);
     }
-    SetText(m_Name, OneLine(row->name, 16));
-    SetText(m_Summary, OneLine(row->summary, 70));
-    SetText(m_KindShadow, m_Kind->text);
-    SetText(m_NameShadow, m_Name->text);
-    SetText(m_SummaryShadow, m_Summary->text);
+    SetText(m_Name, OneLine(row->name, 12));
+    SetText(m_Summary, OneLine(row->summary, 96));
 }
 
 void StoreApp::ShowPage()
@@ -1252,9 +1241,9 @@ void StoreApp::OnTap(float x, float y)
     {
         return;
     }
-    if (y >= kKindY - 4 && y < kSummaryY + 32 && x < kMargin + 240)
+    if (y >= kCardY && y < kCardY + kCardH)
     {
-        Open(m_Selected);  // the picked app's name
+        Open(m_Selected);  // the picked app's name or picture
     }
     else if (y >= kTilesBottom - kBigH - 4 && y < kTilesBottom + 4)
     {

@@ -24,17 +24,13 @@ class Sprite;
 namespace Store
 {
 
-/// How a picture is shown: the box it fills (cut to it, keeping its shape),
-/// the radius of its corners, and how far in from its left, top and foot it
-/// darkens towards the edge, for text over it (pixels, 0 for none).
+/// How a picture is shown: the box it fills (cut to it, keeping its shape)
+/// and the radius of its corners.
 struct PictureStyle
 {
     int width = 0;
     int height = 0;
     int radius = 0;
-    int shadeLeft = 0;
-    int shadeTop = 0;
-    int shadeBottom = 0;
 };
 
 class PictureCache

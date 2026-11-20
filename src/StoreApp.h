@@ -156,9 +156,11 @@ private:
     Deki2D::TextComponent* m_TabTexts[4] = {};
     Deki2D::ShapeComponent* m_TabBar = nullptr;  // under the tab picked
     Deki2D::TextComponent* m_Empty = nullptr;
+    Deki2D::GradientComponent* m_Glow = nullptr;  // the shelf's background, lit in the picked app's colour
+    uint8_t m_GlowShown[3] = {};
 
-    // The app picked, its picture filling the screen behind its name. A new
-    // picture fades in over the one before.
+    // The app picked, its picture as a card beside its name. A new picture
+    // fades in over the one before.
     Deki2D::SpriteComponent* m_Heroes[2] = {};  // the one before, the one now
     Deki2D::Sprite* m_HeroWas = nullptr;
     Deki2D::Sprite* m_HeroNow = nullptr;
@@ -167,9 +169,6 @@ private:
     Deki2D::TextComponent* m_Kind = nullptr;
     Deki2D::TextComponent* m_Name = nullptr;
     Deki2D::TextComponent* m_Summary = nullptr;
-    Deki2D::TextComponent* m_KindShadow = nullptr;  // a dark copy of each, under it
-    Deki2D::TextComponent* m_NameShadow = nullptr;
-    Deki2D::TextComponent* m_SummaryShadow = nullptr;
 
     std::vector<Tile> m_Tiles;
     Deki2D::ShapeComponent* m_TileRing = nullptr;

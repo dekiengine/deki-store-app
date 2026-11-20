@@ -193,10 +193,10 @@
                 "color": "#FFFFFFFF",
                 "decorationColor": "#000000FF",
                 "font": {
-                  "guid": "7bd32a53-f264-0a3f-4dcf-1a9ecaa33c73",
+                  "guid": "7bd32853-f264-06d9-4dcf-1a9ecaa33c73",
                   "source": "ef2b06f7-177b-4b02-a589-b6dc1d87958e"
                 },
-                "fontSize": 24,
+                "fontSize": 22,
                 "height": 2.0,
                 "ignoreClip": false,
                 "pixelScale": 1,

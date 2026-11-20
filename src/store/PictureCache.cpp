@@ -17,43 +17,6 @@ namespace Store
 namespace
 {
 
-// What a picture darkens to at its edges: the store's background.
-constexpr uint8_t kShade[3] = { 8, 9, 14 };
-
-// How dark the shade is `at` pixels in from an edge it reaches `length` into:
-// darkest at the edge, none at `length`.
-float ShadeLeft(float at, float length)
-{
-    if (length <= 0.0f)
-    {
-        return 0.0f;
-    }
-    // Fully dark for the first 45%, behind words, then gone by `length`.
-    const float t = std::clamp((at - length * 0.45f) / (length * 0.55f), 0.0f, 1.0f);
-    return 1.0f - t * t * (3.0f - 2.0f * t);
-}
-
-float ShadeTop(float at, float length)
-{
-    if (length <= 0.0f)
-    {
-        return 0.0f;
-    }
-    // Fully dark for the first half, behind a bar of words, then gone by
-    // `length`, smoothly.
-    const float t = std::clamp((at - length / 2) / (length / 2), 0.0f, 1.0f);
-    return 1.0f - t * t * (3.0f - 2.0f * t);
-}
-
-float ShadeBottom(float at, float length)
-{
-    if (length <= 0.0f)
-    {
-        return 0.0f;
-    }
-    return std::pow(std::max(0.0f, 1.0f - at / length), 0.9f);
-}
-
 // How much of a pixel at (px, py), its centre half a pixel in, lies inside a
 // w x h box with corners of radius r: 1 inside, 0 outside, between on the
 // curve, so the corners come out smooth.
@@ -76,7 +39,7 @@ float Coverage(uint32_t px, uint32_t py, uint32_t w, uint32_t h, float r)
 }
 
 // A sprite of the PNG in `style`: shrunk so it covers the box, the middle of it
-// kept, its corners rounded and its edges shaded. Read row by row, so no more
+// kept and its corners rounded. Read row by row, so no more
 // than the sprite is kept. Its average colour goes to `rgb`. A picture smaller
 // than the box is not enlarged: the sprite is then as large as the picture.
 Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyle& style, uint8_t rgb[3])
@@ -114,12 +77,6 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
     }
 
     const float radius = static_cast<float>(style.radius);
-    // The shade from the left is the same down every column: worked out once.
-    std::vector<float> shadeLeft(width);
-    for (uint32_t x = 0; x < width; ++x)
-    {
-        shadeLeft[x] = ShadeLeft(static_cast<float>(x), static_cast<float>(style.shadeLeft));
-    }
     uint64_t sum[3] = {};
     uint8_t* pixels = sprite->data;
     uint32_t gotWidth = 0;
@@ -133,21 +90,15 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
                 return;
             }
             const uint32_t y = readY - top;
-            const float rowShade =
-                std::max(ShadeTop(static_cast<float>(y), static_cast<float>(style.shadeTop)),
-                         ShadeBottom(static_cast<float>(height - 1 - y), static_cast<float>(style.shadeBottom)));
             uint8_t* out = pixels + static_cast<size_t>(y) * width * 3;
             for (uint32_t x = 0; x < width; ++x)
             {
                 const uint8_t* p = rgba + (left + x) * 4;
-                const float shade = 0.92f * std::min(1.0f, std::max(rowShade, shadeLeft[x]));
-                uint8_t c[3];
                 for (int i = 0; i < 3; ++i)
                 {
                     sum[i] += p[i];
-                    c[i] = static_cast<uint8_t>(p[i] + (kShade[i] - p[i]) * shade);
                 }
-                DekiPixel::Store565(out + x * 3, DekiPixel::PackRGB565(c[0], c[1], c[2]));
+                DekiPixel::Store565(out + x * 3, DekiPixel::PackRGB565(p[0], p[1], p[2]));
                 out[x * 3 + 2] = static_cast<uint8_t>(p[3] * Coverage(x, y, width, height, radius));
             }
         },
@@ -167,8 +118,7 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
 std::string KeyOf(const DekiStore::CatalogImage& image, const PictureStyle& style)
 {
     return image.sha256 + "@" + std::to_string(style.width) + "x" + std::to_string(style.height) + "r" +
-           std::to_string(style.radius) + "s" + std::to_string(style.shadeLeft) + "," + std::to_string(style.shadeTop) +
-           "," + std::to_string(style.shadeBottom);
+           std::to_string(style.radius);
 }
 
 }  // namespace
