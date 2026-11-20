@@ -17,8 +17,38 @@ namespace Store
 namespace
 {
 
-// What a fade darkens to: the store's background under the picture's foot.
+// What a picture darkens to at its edges: the store's background.
 constexpr uint8_t kShade[3] = { 8, 9, 14 };
+
+// How dark the shade is `at` pixels in from an edge it reaches `length` into:
+// darkest at the edge, none at `length`.
+float ShadeLeft(float at, float length)
+{
+    if (length <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float t = std::min(1.0f, std::max(0.0f, 1.0f - at / length) * 1.15f);
+    return std::pow(t, 0.9f);
+}
+
+float ShadeTop(float at, float length)
+{
+    if (length <= 0.0f)
+    {
+        return 0.0f;
+    }
+    return 0.95f * std::pow(std::max(0.0f, 1.0f - at / length), 1.1f);
+}
+
+float ShadeBottom(float at, float length)
+{
+    if (length <= 0.0f)
+    {
+        return 0.0f;
+    }
+    return std::pow(std::max(0.0f, 1.0f - at / length), 0.9f);
+}
 
 // How much of a pixel at (px, py), its centre half a pixel in, lies inside a
 // w x h box with corners of radius r: 1 inside, 0 outside, between on the
@@ -42,7 +72,7 @@ float Coverage(uint32_t px, uint32_t py, uint32_t w, uint32_t h, float r)
 }
 
 // A sprite of the PNG in `style`: shrunk so it covers the box, the middle of it
-// kept, its corners rounded and its foot faded. Read row by row, so no more
+// kept, its corners rounded and its edges shaded. Read row by row, so no more
 // than the sprite is kept. Its average colour goes to `rgb`. A picture smaller
 // than the box is not enlarged: the sprite is then as large as the picture.
 Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyle& style, uint8_t rgb[3])
@@ -80,8 +110,12 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
     }
 
     const float radius = static_cast<float>(style.radius);
-    const int fadeFrom = style.fadeFrom;
-    const float fadeLength = std::max(1.0f, static_cast<float>(static_cast<int>(height) - 1 - fadeFrom));
+    // The shade from the left is the same down every column: worked out once.
+    std::vector<float> shadeLeft(width);
+    for (uint32_t x = 0; x < width; ++x)
+    {
+        shadeLeft[x] = ShadeLeft(static_cast<float>(x), static_cast<float>(style.shadeLeft));
+    }
     uint64_t sum[3] = {};
     uint8_t* pixels = sprite->data;
     uint32_t gotWidth = 0;
@@ -95,21 +129,19 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
                 return;
             }
             const uint32_t y = readY - top;
-            float fade = 0.0f;
-            if (fadeFrom >= 0 && static_cast<int>(y) >= fadeFrom)
-            {
-                const float t = static_cast<float>(static_cast<int>(y) - fadeFrom) / fadeLength;
-                fade = 0.96f * std::pow(std::min(1.0f, t), 0.6f);
-            }
+            const float rowShade =
+                std::max(ShadeTop(static_cast<float>(y), static_cast<float>(style.shadeTop)),
+                         ShadeBottom(static_cast<float>(height - 1 - y), static_cast<float>(style.shadeBottom)));
             uint8_t* out = pixels + static_cast<size_t>(y) * width * 3;
             for (uint32_t x = 0; x < width; ++x)
             {
                 const uint8_t* p = rgba + (left + x) * 4;
+                const float shade = 0.92f * std::min(1.0f, std::max(rowShade, shadeLeft[x]));
                 uint8_t c[3];
                 for (int i = 0; i < 3; ++i)
                 {
                     sum[i] += p[i];
-                    c[i] = static_cast<uint8_t>(p[i] + (kShade[i] - p[i]) * fade);
+                    c[i] = static_cast<uint8_t>(p[i] + (kShade[i] - p[i]) * shade);
                 }
                 DekiPixel::Store565(out + x * 3, DekiPixel::PackRGB565(c[0], c[1], c[2]));
                 out[x * 3 + 2] = static_cast<uint8_t>(p[3] * Coverage(x, y, width, height, radius));
@@ -131,7 +163,8 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
 std::string KeyOf(const DekiStore::CatalogImage& image, const PictureStyle& style)
 {
     return image.sha256 + "@" + std::to_string(style.width) + "x" + std::to_string(style.height) + "r" +
-           std::to_string(style.radius) + "f" + std::to_string(style.fadeFrom);
+           std::to_string(style.radius) + "s" + std::to_string(style.shadeLeft) + "," + std::to_string(style.shadeTop) +
+           "," + std::to_string(style.shadeBottom);
 }
 
 }  // namespace
@@ -194,7 +227,9 @@ void PictureCache::Run()
 {
     for (;;)
     {
-        Wanted wanted;
+        // The first picture wanted, in every style it is wanted in: it is
+        // fetched once for all of them.
+        std::vector<Wanted> styles;
         {
             std::unique_lock<std::mutex> lock(m_Mutex);
             m_Wake.wait(lock, [this]() { return m_Stop || !m_Queue.empty(); });
@@ -202,32 +237,46 @@ void PictureCache::Run()
             {
                 return;
             }
-            wanted = m_Queue.front();
+            for (const Wanted& wanted : m_Queue)
+            {
+                if (wanted.image.sha256 == m_Queue.front().image.sha256)
+                {
+                    styles.push_back(wanted);
+                }
+            }
         }
 
-        Deki2D::Sprite* sprite = nullptr;
+        const DekiStore::CatalogImage& image = styles.front().image;
+        std::vector<Deki2D::Sprite*> sprites(styles.size(), nullptr);
         Colour3 colour;
-        const NetResponse response = m_Net.Get(m_Host + "/" + wanted.image.path, wanted.image.sizeBytes);
-        if (response.status >= 200 && response.status <= 299 && response.body.size() == wanted.image.sizeBytes)
+        const NetResponse response = m_Net.Get(m_Host + "/" + image.path, image.sizeBytes);
+        if (response.status >= 200 && response.status <= 299 && response.body.size() == image.sizeBytes)
         {
             DekiStore::Sha256 hash;
             hash.Update(reinterpret_cast<const uint8_t*>(response.body.data()), response.body.size());
             uint8_t digest[DekiStore::Sha256::kDigestSize];
             hash.Finish(digest);
-            if (DekiStore::ToHex(digest, sizeof(digest)) == wanted.image.sha256)
+            if (DekiStore::ToHex(digest, sizeof(digest)) == image.sha256)
             {
-                sprite = StyledSprite(reinterpret_cast<const uint8_t*>(response.body.data()), response.body.size(),
-                                      wanted.style, colour.rgb);
+                for (size_t i = 0; i < styles.size(); ++i)
+                {
+                    sprites[i] = StyledSprite(reinterpret_cast<const uint8_t*>(response.body.data()),
+                                              response.body.size(), styles[i].style, colour.rgb);
+                }
             }
         }
 
         std::lock_guard<std::mutex> lock(m_Mutex);
-        m_Ready[wanted.key] = sprite;
-        if (sprite)
+        for (size_t i = 0; i < styles.size(); ++i)
         {
-            m_Colours[wanted.image.sha256] = colour;
+            m_Ready[styles[i].key] = sprites[i];
+            if (sprites[i])
+            {
+                m_Colours[image.sha256] = colour;
+            }
+            m_Queue.erase(std::find_if(m_Queue.begin(), m_Queue.end(),
+                                       [&](const Wanted& wanted) { return wanted.key == styles[i].key; }));
         }
-        m_Queue.erase(m_Queue.begin());
     }
 }
 

@@ -25,14 +25,16 @@ namespace Store
 {
 
 /// How a picture is shown: the box it fills (cut to it, keeping its shape),
-/// the radius of its corners, and where it starts fading dark towards its
-/// foot (pixels from the top, or -1 for no fade).
+/// the radius of its corners, and how far in from its left, top and foot it
+/// darkens towards the edge, for text over it (pixels, 0 for none).
 struct PictureStyle
 {
     int width = 0;
     int height = 0;
     int radius = 0;
-    int fadeFrom = -1;
+    int shadeLeft = 0;
+    int shadeTop = 0;
+    int shadeBottom = 0;
 };
 
 class PictureCache

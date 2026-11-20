@@ -1,6 +1,5 @@
 #include "StoreApp.h"
 
-#include "ClipComponent.h"
 #include "DekiInput.h"
 #include "Keys.h"
 #include "Sprite.h"
@@ -25,69 +24,73 @@ namespace
 constexpr float kWidth = 320.0f;
 constexpr float kHeight = 240.0f;
 constexpr float kPixelsPerMeter = 16.0f;
-constexpr float kMargin = 14.0f;  // the app page's sides
+constexpr float kMargin = 14.0f;
 
-// The tabs: a segmented control at the top left.
-constexpr float kSegX = 10.0f;
-constexpr float kSegY = 8.0f;
-constexpr float kSegH = 24.0f;
-constexpr float kTabX[4] = { 13.0f, 46.0f, 98.0f, 143.0f };
-constexpr float kTabW[4] = { 33.0f, 52.0f, 45.0f, 62.0f };
-constexpr float kSegW = kTabX[3] + kTabW[3] + 3.0f - kSegX;
+// The tabs: words along the top, a short bar under the one picked.
+constexpr float kTabY = 8.0f;
+constexpr float kTabH = 16.0f;
+constexpr float kTabX[4] = { 14.0f, 41.0f, 86.0f, 124.0f };
+constexpr float kTabW[4] = { 17.0f, 35.0f, 28.0f, 48.0f };
+constexpr float kBarY = 26.0f;
+constexpr float kBarW = 12.0f;
 
-// The list under it.
-constexpr float kListTop = 38.0f;
-constexpr float kListBottom = kHeight;
-constexpr float kListPad = 4.0f;  // above the first item
-constexpr float kBannerX = 10.0f;
-constexpr float kBannerW = kWidth - 2 * kBannerX;
-constexpr float kBannerH = 112.0f;
-constexpr float kBannerGap = 10.0f;
-constexpr float kHeadingH = 26.0f;
-constexpr float kRowH = 50.0f;
-constexpr float kRowX = 12.0f;
-constexpr float kRowRight = kWidth - 12.0f;
-constexpr int kRowSlots = 6;  // what fits in the list, and one coming in
-constexpr float kBottomRoom = 6.0f;
+// The app picked, over its picture: what it is, its name, what it does, and
+// its buttons.
+constexpr float kKindY = 44.0f;
+constexpr float kNameY = 56.0f;
+constexpr float kSummaryY = 88.0f;
+constexpr float kSummaryW = 196.0f;
+constexpr float kButtonY = 122.0f;
+constexpr float kButtonH = 22.0f;
 
-constexpr int kThumbW = 56;
-constexpr int kThumbH = 42;
-constexpr float kRowTextX = kRowX + kThumbW + 10;
-constexpr float kActionH = 20.0f;
+// The row of pictures along the foot. The one picked is larger; their feet
+// line up.
+constexpr float kTilesX = kMargin;
+constexpr float kTilesW = kWidth - 2 * kMargin;
+constexpr float kTilesBottom = 212.0f;
+constexpr int kTileW = 58;
+constexpr int kTileH = 44;
+constexpr int kBigW = 72;
+constexpr int kBigH = 54;
+constexpr float kTileGap = 8.0f;
+constexpr float kTilePeek = 30.0f;  // of the next one, kept on the screen
+constexpr int kTileSlots = 7;       // what fits on the screen, and one coming in
+
+// The buttons' names along the very foot, for the handheld.
+constexpr float kHintY = 222.0f;
+constexpr float kHintH = 12.0f;
 
 constexpr int kPagePictureW = 136;
 constexpr int kPagePictureH = 102;
 
-constexpr float kToastY = 212.0f;
+constexpr float kToastY = 218.0f;
+constexpr float kToastH = 20.0f;
 constexpr float kToastMs = 4000.0f;  // how long a message stays
 
-// How the pictures are shown.
-const Store::PictureStyle kBannerStyle{ static_cast<int>(kBannerW), static_cast<int>(kBannerH), 14, 36 };
-const Store::PictureStyle kThumbStyle{ kThumbW, kThumbH, 9, -1 };
-const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12, -1 };
+// How the pictures are shown. The one behind the shelf is dark at its left
+// and its top and foot, so the words and the row over it can be read.
+const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 250, 40, 110 };
+const Store::PictureStyle kTileStyle{ kTileW, kTileH, 9 };
+const Store::PictureStyle kBigTileStyle{ kBigW, kBigH, 10 };
+const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
 
 const Deki::Color kBg(9, 10, 15);
 const Deki::Color kText(246, 247, 250);
 const Deki::Color kSoft(190, 196, 210);
 const Deki::Color kDim(128, 136, 156);
+const Deki::Color kTabOff(150, 156, 172);
 const Deki::Color kAccent(82, 140, 255);
 const Deki::Color kAccentLight(150, 185, 255);
 const Deki::Color kGreen(64, 200, 130);
 const Deki::Color kRed(240, 96, 96);
-const Deki::Color kControl(24, 27, 38);
-const Deki::Color kControlOn(52, 57, 74);
-const Deki::Color kButton(40, 45, 60);
+const Deki::Color kButton(40, 44, 58);
 const Deki::Color kLight(240, 242, 248);
 const Deki::Color kInk(12, 14, 20);
-const Deki::Color kLine(26, 29, 40);
 const Deki::Color kWait(24, 28, 40);
-const Deki::Color kHighlight(22, 25, 35);
-const Deki::Color kChipLine(44, 49, 64);
 const Deki::Color kToast(38, 45, 72);
 const uint8_t kDefaultGlow[3] = { 22, 26, 40 };
 
 const char* const kTabNames[4] = { "All", "Games", "Apps", "Installed" };
-const char* const kHeadingNames[2] = { "Games", "Apps" };
 
 // The device this build is for. A computer build is an RG40XX H.
 #ifndef DEKI_STORE_DEVICE
@@ -339,26 +342,16 @@ void StoreApp::SetGlowColour(Deki2D::GradientComponent* glow, const uint8_t rgb[
     glow->stop3Color = kBg;
 }
 
-StoreApp::Action StoreApp::MakeAction(Deki::Object* parent, float right, float y, int order)
-{
-    Action action;
-    action.right = right;
-    action.y = y;
-    action.width = 40;
-    action.back = MakeShape(parent, right - action.width, y, action.width, kActionH, kLight, kActionH / 2, order);
-    action.text = MakeText(parent, labelText.Get(), right - action.width, y, action.width, kActionH, kInk,
-                           Deki2D::TextAlign::Center, order + 1);
-    return action;
-}
-
-StoreApp::Button StoreApp::MakeButton(Deki::Object* parent, float x, float y, float w, float h)
+StoreApp::Button StoreApp::MakeButton(Deki::Object* parent, float x, float y, float w, float h, int order)
 {
     Button button;
     button.root = MakeGroup("Button", parent, kWidth / 2, kHeight / 2);
-    button.back = MakeShape(button.root, x, y, w, h, kLight, h / 2, 61);
-    button.fill = MakeShape(button.root, x, y, w, h, kAccent, h / 2, 62);
-    button.label = MakeText(button.root, labelText.Get(), x, y, w, h, kInk, Deki2D::TextAlign::Center, 63);
-    button.ring = MakeRing(button.root, x - 3, y - 3, w + 6, h + 6, kText, h / 2 + 3, 2, 64);
+    button.back = MakeShape(button.root, x, y, w, h, kLight, h / 2, order);
+    button.fill = MakeShape(button.root, x, y, w, h, kAccent, h / 2, order + 1);
+    button.label = MakeText(button.root, labelText.Get(), x, y, w, h, kInk, Deki2D::TextAlign::Center, order + 2);
+    button.ring = MakeRing(button.root, x - 3, y - 3, w + 6, h + 6, kText, h / 2 + 3, 2, order + 3);
+    button.fill->GetOwner()->SetActive(false);
+    button.ring->GetOwner()->SetActive(false);
     button.x = x;
     button.y = y;
     button.w = w;
@@ -366,79 +359,105 @@ StoreApp::Button StoreApp::MakeButton(Deki::Object* parent, float x, float y, fl
     return button;
 }
 
+void StoreApp::Resize(Button& b, float x, float w)
+{
+    if (x == b.x && w == b.w)
+    {
+        return;
+    }
+    b.x = x;
+    b.w = w;
+    const float cx = (b.x + b.w / 2 - kWidth / 2) / kPixelsPerMeter;
+    const float cy = (kHeight / 2 - (b.y + b.h / 2)) / kPixelsPerMeter;
+    b.back->GetOwner()->SetLocalPosition(cx, cy);
+    b.label->GetOwner()->SetLocalPosition(cx, cy);
+    b.ring->GetOwner()->SetLocalPosition(cx, cy);
+    b.back->SetSize(b.w / kPixelsPerMeter, b.h / kPixelsPerMeter);
+    b.ring->SetSize((b.w + 6) / kPixelsPerMeter, (b.h + 6) / kPixelsPerMeter);
+    b.label->SetWidth(b.w / kPixelsPerMeter);
+}
+
+StoreApp::Hint StoreApp::MakeHint(Deki::Object* parent, const char* letter, float w, int order)
+{
+    // A round key for a face button, a rounded one for a shoulder button.
+    Hint hint;
+    hint.key = MakeShape(parent, 0, kHintY, w, kHintH, kLight, w > kHintH ? 4.0f : kHintH / 2, order);
+    hint.letter = MakeText(parent, labelText.Get(), 0, kHintY, w, kHintH, kInk, Deki2D::TextAlign::Center, order + 1);
+    hint.letter->SetText(letter);
+    hint.label =
+        MakeText(parent, smallText.Get(), 0, kHintY - 2, 60, kHintH + 4, kSoft, Deki2D::TextAlign::Left, order);
+    return hint;
+}
+
 void StoreApp::BuildHeader()
 {
-    // The tabs, as one rounded control with a pill behind the one picked.
-    MakeShape(m_Shelf, kSegX, kSegY, kSegW, kSegH, kControl, kSegH / 2, 20);
-    m_TabPill = MakeShape(m_Shelf, kTabX[0], kSegY + 3, kTabW[0], kSegH - 6, kControlOn, (kSegH - 6) / 2, 21);
     for (int i = 0; i < 4; ++i)
     {
-        m_TabTexts[i] =
-            MakeText(m_Shelf, labelText.Get(), kTabX[i], kSegY, kTabW[i], kSegH, kDim, Deki2D::TextAlign::Center, 22);
+        // A little wider than the word, so it never wraps.
+        m_TabTexts[i] = MakeText(m_Shelf, labelText.Get(), kTabX[i] - 4, kTabY, kTabW[i] + 8, kTabH, kTabOff,
+                                 Deki2D::TextAlign::Center, 22);
         m_TabTexts[i]->SetText(kTabNames[i]);
     }
-
-    // The device, in an outlined chip on the right.
-    const float chipW = 68.0f;
-    const float chipX = kWidth - 10 - chipW;
-    MakeRing(m_Shelf, chipX, kSegY + 2, chipW, kSegH - 4, kChipLine, (kSegH - 4) / 2, 1, 20);
-    m_Device =
-        MakeText(m_Shelf, smallText.Get(), chipX, kSegY + 2, chipW, kSegH - 4, kDim, Deki2D::TextAlign::Center, 22);
+    m_TabBar = MakeShape(m_Shelf, kTabX[0] + (kTabW[0] - kBarW) / 2, kBarY, kBarW, 3, kText, 1.5f, 22);
+    m_Device = MakeText(m_Shelf, smallText.Get(), kWidth - kMargin - 110, kTabY, 110, kTabH, kSoft,
+                        Deki2D::TextAlign::Right, 22);
 }
 
 void StoreApp::BuildShelf()
 {
-    // The list, cut to the space under the tabs as it scrolls.
-    const float top = kListTop;
-    m_List = MakeGroup("List", m_Shelf, kWidth / 2, (kListTop + kListBottom) / 2);
-    auto* clip = m_List->AddComponent<Deki2D::ClipComponent>();
-    clip->width = kWidth / kPixelsPerMeter;
-    clip->height = (kListBottom - kListTop) / kPixelsPerMeter;
-
-    m_Highlight = MakeShape(m_List, 6, top, kWidth - 12, kRowH, kHighlight, 12, -5);
-
-    // The banner: the app's picture with rounded corners, fading dark at its
-    // foot under the app's name.
-    m_Banner.root = MakeGroup("Banner", m_List, kWidth / 2, top);
-    m_Banner.frame = MakeShape(m_Banner.root, kBannerX, top, kBannerW, kBannerH, kWait, 14, 1);
-    m_Banner.picture = MakePicture(m_Banner.root, kWidth / 2, top + kBannerH / 2, 2);
-    m_Banner.label = MakeText(m_Banner.root, labelText.Get(), kBannerX + 14, top + 52, 200, 14, kAccentLight,
-                              Deki2D::TextAlign::Left, 4);
-    m_Banner.name =
-        MakeText(m_Banner.root, largeText.Get(), kBannerX + 14, top + 65, 200, 26, kText, Deki2D::TextAlign::Left, 4);
-    m_Banner.summary =
-        MakeText(m_Banner.root, smallText.Get(), kBannerX + 14, top + 91, 190, 14, kSoft, Deki2D::TextAlign::Left, 4);
-    m_Banner.action = MakeAction(m_Banner.root, kBannerX + kBannerW - 12, top + 82, 4);
-    m_Banner.ring = MakeRing(m_Banner.root, kBannerX - 3, top - 3, kBannerW + 6, kBannerH + 6, kText, 17, 2, 6);
-    m_Banner.root->SetActive(false);
-
-    // The headings.
+    // The background, then the picked app's picture over it, filling the
+    // screen: the one before under the one now, which fades in.
+    MakeShape(m_Shelf, 0, 0, kWidth, kHeight, kBg, 0, -30);
     for (int i = 0; i < 2; ++i)
     {
-        m_Headings[i].root = MakeGroup("Heading", m_List, kWidth / 2, top);
-        m_Headings[i].text =
-            MakeText(m_Headings[i].root, titleText.Get(), kRowX, top + 4, 200, 20, kText, Deki2D::TextAlign::Left, 2);
-        m_Headings[i].text->SetText(kHeadingNames[i]);
-        m_Headings[i].root->SetActive(false);
+        m_Heroes[i] = MakePicture(m_Shelf, kWidth / 2, kHeight / 2, -21 + i);
+        m_Heroes[i]->GetOwner()->SetActive(false);
     }
 
-    // The rows, laid out as the first under the tabs; each moves as a whole.
-    m_RowSlots.resize(kRowSlots);
-    for (Row& row : m_RowSlots)
+    // What it is and its buttons, on the dark left of the picture.
+    m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
+    m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, 200, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
+    Deki2D::TextComponent* hero = heroText.Get() ? heroText.Get() : largeText.Get();
+    m_Name = MakeText(m_Info, hero, kMargin, kNameY, 240, 30, kText, Deki2D::TextAlign::Left, 4);
+    m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kSummaryW, 28, kSoft, Deki2D::TextAlign::Left, 4);
+    m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
+    m_Main = MakeButton(m_Info, kMargin, kButtonY, 64, kButtonH, 5);
+    m_More = MakeButton(m_Info, kMargin + 70, kButtonY, kButtonH, kButtonH, 5);
+    m_More.back->color = kButton;
+    m_More.label->SetColor(kText);
+    m_More.label->SetText("...");
+    m_Facts =
+        MakeText(m_Info, smallText.Get(), kMargin + 100, kButtonY, 150, kButtonH, kDim, Deki2D::TextAlign::Left, 4);
+
+    // The row of pictures, each made at the top left and moved as a whole.
+    m_Tiles.resize(kTileSlots);
+    for (Tile& tile : m_Tiles)
     {
-        row.root = MakeGroup("Row", m_List, kWidth / 2, top);
-        const float py = top + (kRowH - kThumbH) / 2;
-        row.frame = MakeShape(row.root, kRowX, py, kThumbW, kThumbH, kWait, 9, 1);
-        row.picture = MakePicture(row.root, kRowX + kThumbW / 2.0f, py + kThumbH / 2.0f, 2);
-        row.name = MakeText(row.root, bodyText.Get(), kRowTextX, top + 7, 160, 18, kText, Deki2D::TextAlign::Left, 2);
-        row.sub = MakeText(row.root, smallText.Get(), kRowTextX, top + 26, 160, 14, kDim, Deki2D::TextAlign::Left, 2);
-        row.action = MakeAction(row.root, kRowRight, top + (kRowH - kActionH) / 2, 2);
-        row.line = MakeShape(row.root, kRowTextX, top + kRowH - 1, kRowRight - kRowTextX, 1, kLine, 0, 1);
-        row.progress = MakeShape(row.root, kRowTextX, top + kRowH - 4, 1, 2, kAccent, 1, 2);
-        row.root->SetActive(false);
+        tile.root = MakeGroup("Tile", m_Shelf, 0, 0);
+        tile.frame = MakeShape(tile.root, 0, 0, kTileW, kTileH, kWait, 9, 2);
+        tile.picture = MakePicture(tile.root, kTileW / 2.0f, kTileH / 2.0f, 3);
+        tile.dot = MakeShape(tile.root, kTileW - 9, 3, 6, 6, kAccent, 3, 4);
+        tile.root->SetActive(false);
     }
+    m_TileRing = MakeRing(m_Shelf, 0, 0, kBigW + 6, kBigH + 6, kText, 13, 2, 6);
+
+    // The buttons' names along the foot.
+    m_Hints = MakeGroup("Hints", m_Shelf, kWidth / 2, kHeight / 2);
+    m_HintMain = MakeHint(m_Hints, "A", kHintH, 4);
+    m_HintMore = MakeHint(m_Hints, "Y", kHintH, 4);
+    m_HintMore.label->SetText("Details");
+    const Hint left = MakeHint(m_Hints, "L", 14, 4);
+    const Hint right = MakeHint(m_Hints, "R", 14, 4);
+    Place(left.key->GetOwner(), kWidth - kMargin - 64 + 7, kHintY + kHintH / 2);
+    Place(left.letter->GetOwner(), kWidth - kMargin - 64 + 7, kHintY + kHintH / 2);
+    Place(right.key->GetOwner(), kWidth - kMargin - 47 + 7, kHintY + kHintH / 2);
+    Place(right.letter->GetOwner(), kWidth - kMargin - 47 + 7, kHintY + kHintH / 2);
+    left.label->GetOwner()->SetActive(false);
+    right.label->SetText("Tabs");
+    Place(right.label->GetOwner(), kWidth - kMargin - 29 + 30, kHintY + kHintH / 2);
+
     m_Empty =
-        MakeText(m_List, bodyText.Get(), kMargin, 110, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Center, 2);
+        MakeText(m_Shelf, bodyText.Get(), kMargin, 90, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Center, 4);
 }
 
 void StoreApp::BuildPage()
@@ -461,8 +480,8 @@ void StoreApp::BuildPage()
     m_PageSummary =
         MakeText(m_Page, bodyText.Get(), kMargin, 146, kWidth - 2 * kMargin, 40, kSoft, Deki2D::TextAlign::Left, 54);
     m_PageSummary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
-    m_Buttons[0] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26);
-    m_Buttons[1] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26);
+    m_Buttons[0] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26, 61);
+    m_Buttons[1] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26, 61);
 }
 
 void StoreApp::Start()
@@ -474,9 +493,12 @@ void StoreApp::Start()
         return;
     }
     for (Deki2D::TextComponent* size :
-         { smallText.Get(), labelText.Get(), bodyText.Get(), titleText.Get(), largeText.Get() })
+         { smallText.Get(), labelText.Get(), bodyText.Get(), titleText.Get(), largeText.Get(), heroText.Get() })
     {
-        size->GetOwner()->SetActive(false);
+        if (size)
+        {
+            size->GetOwner()->SetActive(false);
+        }
     }
 
     // The store itself.
@@ -504,8 +526,6 @@ void StoreApp::Start()
 
     // The screens.
     m_Root = MakeGroup("Store", GetOwner(), kWidth / 2, kHeight / 2);
-    m_Glow = MakeGlow(m_Root, -10);
-    std::copy(kDefaultGlow, kDefaultGlow + 3, m_GlowShown);
     std::copy(kDefaultGlow, kDefaultGlow + 3, m_PageGlowShown);
     m_Shelf = MakeGroup("Shelf", m_Root, kWidth / 2, kHeight / 2);
     BuildHeader();
@@ -513,10 +533,10 @@ void StoreApp::Start()
     BuildPage();
 
     m_Toast = MakeGroup("Toast", m_Root, kWidth / 2, kHeight / 2);
-    m_ToastBack = MakeShape(m_Toast, kMargin, kToastY, kWidth - 2 * kMargin, 22, kToast, 11, 80);
-    m_ToastText = MakeText(m_Toast, smallText.Get(), kMargin + 10, kToastY, kWidth - 2 * kMargin - 20, 22, kText,
+    m_ToastBack = MakeShape(m_Toast, kMargin, kToastY, kWidth - 2 * kMargin, kToastH, kToast, kToastH / 2, 80);
+    m_ToastText = MakeText(m_Toast, smallText.Get(), kMargin + 10, kToastY, kWidth - 2 * kMargin - 20, kToastH, kText,
                            Deki2D::TextAlign::Center, 81);
-    m_ToastBar = MakeShape(m_Toast, kMargin + 11, kToastY + 18, 1, 2, kAccent, 1, 82);
+    m_ToastBar = MakeShape(m_Toast, kMargin + 11, kToastY + kToastH - 4, 1, 2, kAccent, 1, 82);
     m_Toast->SetActive(false);
 
     m_InputCallback =
@@ -525,81 +545,31 @@ void StoreApp::Start()
     m_Model->Start();
 }
 
-// ---------------------------------------------------------------- the list
+// ---------------------------------------------------------------- the row
 
-void StoreApp::Layout()
+float StoreApp::TileX(int index) const
 {
-    // All: the first app as the banner, then the games and the apps under
-    // their headings. The other tabs: their apps, one under the other.
-    m_Items.clear();
-    float y = kListPad;
+    // Every picture is small but the one picked, which pushes the rest along.
+    const float x = static_cast<float>(index) * (kTileW + kTileGap);
+    return index > m_Selected ? x + (kBigW - kTileW) : x;
+}
+
+float StoreApp::TilesWidth() const
+{
     const int count = static_cast<int>(m_Rows.size());
-    int first = 0;
-    if (m_Tab == Tab::All && count > 0)
-    {
-        m_Items.push_back({ 0, -1, y, kBannerH, true });
-        y += kBannerH + kBannerGap;
-        first = 1;
-    }
-    const auto addRows = [&](int heading, int games)
-    {
-        bool headed = heading < 0;
-        for (int i = first; i < count; ++i)
-        {
-            if (games >= 0 && m_Rows[i].isGame != (games == 1))
-            {
-                continue;
-            }
-            if (!headed)
-            {
-                m_Items.push_back({ -1, heading, y, kHeadingH, false });
-                y += kHeadingH;
-                headed = true;
-            }
-            m_Items.push_back({ i, -1, y, kRowH, false });
-            y += kRowH;
-        }
-    };
-    if (m_Tab == Tab::All)
-    {
-        addRows(0, 1);
-        addRows(1, 0);
-    }
-    else
-    {
-        addRows(-1, -1);
-    }
-    for (size_t i = 0; i < m_Items.size(); ++i)
-    {
-        m_Items[i].last = i + 1 == m_Items.size() || m_Items[i + 1].row < 0;
-    }
+    return count == 0 ? 0.0f : TileX(count - 1) + (count - 1 == m_Selected ? kBigW : kTileW);
 }
 
-const StoreApp::Item* StoreApp::ItemOf(int row) const
+int StoreApp::TileAt(float x) const
 {
-    for (const Item& item : m_Items)
+    // `x` is from the start of the row.
+    const int count = static_cast<int>(m_Rows.size());
+    for (int i = 0; i < count; ++i)
     {
-        if (item.row == row)
+        const float w = i == m_Selected ? kBigW : kTileW;
+        if (x >= TileX(i) - kTileGap / 2 && x < TileX(i) + w + kTileGap / 2)
         {
-            return &item;
-        }
-    }
-    return nullptr;
-}
-
-float StoreApp::ContentHeight() const
-{
-    return m_Items.empty() ? 0.0f : m_Items.back().top + m_Items.back().height;
-}
-
-int StoreApp::RowAt(float y) const
-{
-    // `y` is from the top of the list's content.
-    for (const Item& item : m_Items)
-    {
-        if (item.row >= 0 && y >= item.top && y < item.top + item.height)
-        {
-            return item.row;
+            return i;
         }
     }
     return -1;
@@ -625,6 +595,14 @@ void StoreApp::SetPicture(Deki2D::SpriteComponent* picture, Deki2D::Sprite* spri
     }
 }
 
+void StoreApp::SetShown(Deki::Object* object, bool shown)
+{
+    if (object->IsActive() != shown)
+    {
+        object->SetActive(shown);
+    }
+}
+
 std::vector<Store::AppRow> StoreApp::VisibleRows() const
 {
     std::vector<Store::AppRow> rows;
@@ -639,12 +617,6 @@ std::vector<Store::AppRow> StoreApp::VisibleRows() const
         {
             rows.push_back(row);
         }
-    }
-    // All: the first stays the banner; the games come before the apps, as
-    // their headings do.
-    if (m_Tab == Tab::All && rows.size() > 1)
-    {
-        std::stable_partition(rows.begin() + 1, rows.end(), [](const Store::AppRow& row) { return row.isGame; });
     }
     return rows;
 }
@@ -670,7 +642,7 @@ Deki2D::Sprite* StoreApp::PictureFor(const Store::AppRow& row, const Store::Pict
 
 void StoreApp::ShowGlow(Deki2D::GradientComponent* glow, const Store::AppRow* row, uint8_t shown[3])
 {
-    // The background glows faintly in the colour of the app at the top.
+    // The background glows faintly in the colour of the app's picture.
     uint8_t colour[3] = { kDefaultGlow[0], kDefaultGlow[1], kDefaultGlow[2] };
     uint8_t average[3];
     if (row && row->app && !row->app->screenshots.empty() && m_Pictures->Colour(row->app->screenshots.front(), average))
@@ -692,219 +664,242 @@ void StoreApp::ShowHeader(float deltaMs)
 {
     SetText(m_Device, m_Model->Refreshing() ? "Updating" : ShortName(m_Model->Device().name));
     const int tab = static_cast<int>(m_Tab);
-    if (m_PillX < 0)
+    const float target = kTabX[tab] + kTabW[tab] / 2;
+    if (m_BarX < 0)
     {
-        m_PillX = kTabX[tab];
-        m_PillW = kTabW[tab];
+        m_BarX = target;
     }
-    const float wasX = m_PillX;
-    const float wasW = m_PillW;
-    Ease(m_PillX, kTabX[tab], deltaMs);
-    Ease(m_PillW, kTabW[tab], deltaMs);
-    if (m_PillX != wasX || m_PillW != wasW)
-    {
-        m_TabPill->SetSize(m_PillW / kPixelsPerMeter, (kSegH - 6) / kPixelsPerMeter);
-    }
-    Place(m_TabPill->GetOwner(), m_PillX + m_PillW / 2, kSegY + kSegH / 2);
+    Ease(m_BarX, target, deltaMs);
+    Place(m_TabBar->GetOwner(), m_BarX, kBarY + 1.5f);
     for (int i = 0; i < 4; ++i)
     {
-        m_TabTexts[i]->SetColor(i == tab ? kText : kDim);
+        m_TabTexts[i]->SetColor(i == tab ? kText : kTabOff);
     }
 }
 
-void StoreApp::ShowAction(Action& action, const Store::AppRow& r)
+void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
 {
-    // Get is white, Update blue, the rest quiet.
-    const Store::JobStatus job = m_Model->Job();
-    const bool working = m_Model->Busy() && job.appId == r.id;
-    std::string text;
-    Deki::Color back = kButton;
-    Deki::Color ink = kSoft;
-    if (working)
+    // A new picture fades in over the one before once it has come. An app
+    // with no picture fades to the background.
+    Deki2D::Sprite* want = row ? PictureFor(*row, kHeroStyle) : nullptr;
+    const bool none = !row || !row->app || row->app->screenshots.empty();
+    if (want != m_HeroNow && (want || none))
     {
-        text = job.stage == Store::JobStage::Downloading ? std::to_string(Percent(job)) + "%" : "...";
+        m_HeroWas = m_HeroFade >= 0.5f ? m_HeroNow : m_HeroWas;
+        m_HeroNow = want;
+        m_HeroFade = 0;
     }
-    else if (r.state == Store::AppState::Available)
+    Ease(m_HeroFade, 1.0f, deltaMs, 0.004f);
+    SetPicture(m_Heroes[0], m_HeroWas);
+    SetShown(m_Heroes[0]->GetOwner(), m_HeroWas && m_HeroFade < 1.0f);
+    SetPicture(m_Heroes[1], m_HeroNow);
+    SetShown(m_Heroes[1]->GetOwner(), m_HeroNow != nullptr);
+    const uint8_t alpha = static_cast<uint8_t>(255.0f * m_HeroFade);
+    if (m_Heroes[1]->tintColor.a != alpha)
     {
-        text = "Get";
-        back = kLight;
-        ink = kInk;
+        m_Heroes[1]->SetTint(Deki::Color(255, 255, 255, alpha));
     }
-    else if (r.state == Store::AppState::UpdateAvailable)
+}
+
+void StoreApp::ShowTiles(float deltaMs)
+{
+    const int count = static_cast<int>(m_Rows.size());
+    const float maxScroll = std::max(0.0f, TilesWidth() - kTilesW);
+    m_TileScroll = std::clamp(m_TileScroll, 0.0f, maxScroll);
+    if (m_Dragging)
     {
-        text = "Update";
-        back = kAccent;
-        ink = kText;
-    }
-    else if (r.state == Store::AppState::Installed)
-    {
-        text = "Installed";
+        m_TileScrollShown = m_TileScroll;  // a finger moves it at once
     }
     else
     {
-        text = "Remove";
-        back = Mixed(kRed, 0.25f);
-        ink = kRed;
+        Ease(m_TileScrollShown, m_TileScroll, deltaMs);
     }
-    SetText(action.text, text);
-    action.text->SetColor(ink);
-    action.back->color = back;
-    const float width = std::max(40.0f, LabelWidth(text) + 22);
-    if (width != action.width)
+
+    int slot = 0;
+    bool ring = false;
+    for (int i = 0; i < count && slot < kTileSlots; ++i)
     {
-        action.width = width;
-        action.back->SetSize(width / kPixelsPerMeter, kActionH / kPixelsPerMeter);
-        action.text->SetWidth(width / kPixelsPerMeter);
-        Place(action.back->GetOwner(), action.right - width / 2, action.y + kActionH / 2);
-        Place(action.text->GetOwner(), action.right - width / 2, action.y + kActionH / 2);
+        const bool big = i == m_Selected;
+        const float w = big ? kBigW : kTileW;
+        const float h = big ? kBigH : kTileH;
+        const float x = kTilesX + TileX(i) - m_TileScrollShown;
+        const float y = kTilesBottom - h;
+        if (x + w < 0 || x > kWidth)
+        {
+            continue;
+        }
+        Tile& tile = m_Tiles[slot++];
+        if (tile.index < 0)
+        {
+            tile.root->SetActive(true);
+        }
+        if (tile.index < 0 || tile.big != big)
+        {
+            tile.big = big;
+            tile.frame->SetSize(w / kPixelsPerMeter, h / kPixelsPerMeter);
+            tile.frame->cornerRadius = (big ? 10.0f : 9.0f) / kPixelsPerMeter;
+            Place(tile.frame->GetOwner(), w / 2, h / 2);
+            Place(tile.picture->GetOwner(), w / 2, h / 2);
+            Place(tile.dot->GetOwner(), w - 6, 6);
+        }
+        tile.index = i;
+        Place(tile.root, x, y);
+        const Store::AppRow& row = m_Rows[i];
+        Deki2D::Sprite* picture = PictureFor(row, big ? kBigTileStyle : kTileStyle);
+        SetPicture(tile.picture, picture);
+        SetShown(tile.picture->GetOwner(), picture != nullptr);
+        SetShown(tile.dot->GetOwner(), row.state == Store::AppState::UpdateAvailable);
+        if (big)
+        {
+            ring = true;
+            Place(m_TileRing->GetOwner(), x + w / 2, y + h / 2);
+        }
     }
+    for (int i = slot; i < kTileSlots; ++i)
+    {
+        if (m_Tiles[i].index != -1)
+        {
+            m_Tiles[i].root->SetActive(false);
+            m_Tiles[i].index = -1;
+        }
+    }
+    SetShown(m_TileRing->GetOwner(), ring);
 }
 
-void StoreApp::ShowBanner(const Store::AppRow& row, float top, bool picked)
+void StoreApp::ShowHints(const std::string& main)
 {
-    Place(m_Banner.root, kWidth / 2, kListTop + top);
-    SetText(m_Banner.label, row.isGame ? "FEATURED GAME" : "FEATURED APP");
-    SetText(m_Banner.name, row.name);
-    SetText(m_Banner.summary, OneLine(row.summary, 38));
-    ShowAction(m_Banner.action, row);
-    m_Banner.ring->GetOwner()->SetActive(picked);
-    Deki2D::Sprite* picture = PictureFor(row, kBannerStyle);
-    SetPicture(m_Banner.picture, picture);
-    m_Banner.picture->GetOwner()->SetActive(picture != nullptr);
+    // For buttons only: a finger needs none, and a message takes their place.
+    const bool shown = !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive();
+    SetShown(m_Hints, shown);
+    if (!shown || main == m_HintShown)
+    {
+        return;
+    }
+    m_HintShown = main;
+    // When A only opens the page, as Y does, Y alone is named.
+    const bool both = main != "Details";
+    for (Deki::Object* object :
+         { m_HintMain.key->GetOwner(), m_HintMain.letter->GetOwner(), m_HintMain.label->GetOwner() })
+    {
+        SetShown(object, both);
+    }
+    m_HintMain.label->SetText(main);
+    const float keyX = kMargin + kHintH / 2;
+    Place(m_HintMain.key->GetOwner(), keyX, kHintY + kHintH / 2);
+    Place(m_HintMain.letter->GetOwner(), keyX, kHintY + kHintH / 2);
+    Place(m_HintMain.label->GetOwner(), kMargin + kHintH + 4 + 30, kHintY + kHintH / 2);
+    const float moreX = both ? kMargin + kHintH + 4 + LabelWidth(main) + 16 : kMargin;
+    Place(m_HintMore.key->GetOwner(), moreX + kHintH / 2, kHintY + kHintH / 2);
+    Place(m_HintMore.letter->GetOwner(), moreX + kHintH / 2, kHintY + kHintH / 2);
+    Place(m_HintMore.label->GetOwner(), moreX + kHintH + 4 + 30, kHintY + kHintH / 2);
 }
 
 void StoreApp::ShowShelf(float deltaMs)
 {
     const int count = static_cast<int>(m_Rows.size());
     m_Selected = std::clamp(m_Selected, 0, std::max(0, count - 1));
-    const float listHeight = kListBottom - kListTop;
-    const float maxScroll = std::max(0.0f, ContentHeight() + kBottomRoom - listHeight);
-    m_Scroll = std::clamp(m_Scroll, 0.0f, maxScroll);
-    if (m_Dragging)
+    const Store::AppRow* row = count > 0 ? &m_Rows[m_Selected] : nullptr;
+    ShowHero(row, deltaMs);
+    ShowTiles(deltaMs);
+    SetShown(m_Info, row != nullptr);
+
+    if (!row)
     {
-        m_ScrollShown = m_Scroll;  // a finger moves it at once
+        ShowHints("");
+        if (!m_Model->HasCatalog())
+        {
+            SetText(m_Empty, m_Model->Refreshing() ? "Getting the store..." : "The store could not be reached.");
+        }
+        else
+        {
+            SetText(m_Empty, m_Tab == Tab::Installed ? "Nothing installed yet." : "Nothing here for this device yet.");
+        }
+        return;
+    }
+    SetText(m_Empty, "");
+
+    // What it is: the kind, or where it stands on this device.
+    if (row->state == Store::AppState::UpdateAvailable)
+    {
+        SetText(m_Kind, "UPDATE READY");
+        m_Kind->SetColor(kAccentLight);
+    }
+    else if (row->state == Store::AppState::Installed)
+    {
+        SetText(m_Kind, "INSTALLED");
+        m_Kind->SetColor(kGreen);
+    }
+    else if (row->state == Store::AppState::Gone)
+    {
+        SetText(m_Kind, "NOT IN THE STORE");
+        m_Kind->SetColor(kRed);
     }
     else
     {
-        Ease(m_ScrollShown, m_Scroll, deltaMs);
+        SetText(m_Kind, row->isGame ? "GAME" : "APP");
+        m_Kind->SetColor(kAccentLight);
     }
-    const float scroll = m_ScrollShown;
-    const auto onScreen = [&](const Item& item)
-    { return item.top + item.height > scroll && item.top - scroll < listHeight; };
-
-    // The highlight is for buttons; a finger needs none. The banner has a ring
-    // of its own instead.
-    const Item* picked = ItemOf(m_Selected);
-    const bool onBanner = picked && picked->height == kBannerH;
-    m_Highlight->GetOwner()->SetActive(picked && !m_UsedPointer && !onBanner);
-    if (picked)
+    SetText(m_Name, OneLine(row->name, 16));
+    SetText(m_Summary, OneLine(row->summary, 70));
+    std::string facts = row->isGame ? "Game" : "App";
+    if (!row->version.empty())
     {
-        if (m_HighlightY < -500)
-        {
-            m_HighlightY = picked->top - scroll;
-        }
-        Ease(m_HighlightY, picked->top - scroll, deltaMs);
-        Place(m_Highlight->GetOwner(), kWidth / 2, kListTop + m_HighlightY + kRowH / 2);
+        facts += "   " + row->version;
     }
+    if (row->sizeBytes > 0)
+    {
+        facts += "   " + SizeText(row->sizeBytes);
+    }
+    SetText(m_Facts, facts);
 
-    bool banner = false;
-    bool headings[2] = { false, false };
-    int slot = 0;
+    // The main button: Get is white, Update blue, the rest quiet. While its
+    // app downloads it fills up and stops the download.
     const Store::JobStatus job = m_Model->Job();
-    for (const Item& item : m_Items)
+    const bool working = m_Model->Busy() && job.appId == row->id;
+    const bool downloading = working && job.stage == Store::JobStage::Downloading;
+    std::string label = "Installed";
+    std::string hint = "Details";
+    Deki::Color back = kButton;
+    Deki::Color ink = kSoft;
+    if (working)
     {
-        if (!onScreen(item))
-        {
-            continue;
-        }
-        const float top = item.top - scroll;
-        if (item.heading >= 0)
-        {
-            Heading& heading = m_Headings[item.heading];
-            headings[item.heading] = true;
-            Place(heading.root, kWidth / 2, kListTop + top);
-            continue;
-        }
-        if (item.height == kBannerH)
-        {
-            banner = true;
-            if (!m_Banner.shown)
-            {
-                m_Banner.root->SetActive(true);
-                m_Banner.shown = true;
-            }
-            ShowBanner(m_Rows[item.row], top, onBanner && !m_UsedPointer);
-            continue;
-        }
-        if (slot >= kRowSlots)
-        {
-            continue;
-        }
-        Row& row = m_RowSlots[slot++];
-        if (row.index < 0)
-        {
-            row.root->SetActive(true);
-        }
-        row.index = item.row;
-        const Store::AppRow& r = m_Rows[item.row];
-        Place(row.root, kWidth / 2, kListTop + top);
-        SetText(row.name, r.name);
-        SetText(row.sub, r.state == Store::AppState::Gone ? "Not in the store" : OneLine(r.summary, 30));
-        ShowAction(row.action, r);
-        row.line->GetOwner()->SetActive(!item.last);
-
-        const bool downloading =
-            m_Model->Busy() && job.appId == r.id && job.stage == Store::JobStage::Downloading && job.total > 0;
-        row.progress->GetOwner()->SetActive(downloading);
-        if (downloading)
-        {
-            const float full = kRowRight - kRowTextX;
-            const float done = std::max(1.0f, full * static_cast<float>(job.received) / job.total);
-            row.progress->SetSize(done / kPixelsPerMeter, 2 / kPixelsPerMeter);
-            Place(row.progress->GetOwner(), kRowTextX + done / 2, kListTop + kRowH - 3);
-        }
-
-        Deki2D::Sprite* picture = PictureFor(r, kThumbStyle);
-        SetPicture(row.picture, picture);
-        row.picture->GetOwner()->SetActive(picture != nullptr);
+        label = downloading                              ? (job.total > 0 ? std::to_string(Percent(job)) + "%" : "...")
+                : job.stage == Store::JobStage::Checking ? "Checking"
+                : job.stage == Store::JobStage::Installing ? "Installing"
+                                                           : "Removing";
+        hint = downloading ? "Stop" : "Details";
     }
-
-    // What is not on the screen this frame, hidden.
-    for (int i = slot; i < kRowSlots; ++i)
+    else if (row->state == Store::AppState::Available)
     {
-        if (m_RowSlots[i].index != -1)
-        {
-            m_RowSlots[i].root->SetActive(false);
-            m_RowSlots[i].index = -1;
-        }
+        label = "Get";
+        hint = "Get";
+        back = kLight;
+        ink = kInk;
     }
-    if (!banner && m_Banner.shown)
+    else if (row->state == Store::AppState::UpdateAvailable)
     {
-        m_Banner.root->SetActive(false);
-        m_Banner.shown = false;
+        label = "Update";
+        hint = "Update";
+        back = kAccent;
+        ink = kText;
     }
-    for (int i = 0; i < 2; ++i)
+    SetText(m_Main.label, label);
+    m_Main.label->SetColor(ink);
+    m_Main.back->color = back;
+    Resize(m_Main, kMargin, std::max(60.0f, LabelWidth(label) + 28));
+    const float moreX = kMargin + m_Main.w + 6;
+    Resize(m_More, moreX, kButtonH);
+    Place(m_Facts->GetOwner(), moreX + kButtonH + 10 + 75, kButtonY + kButtonH / 2);
+    const bool fill = downloading && job.total > 0;
+    SetShown(m_Main.fill->GetOwner(), fill);
+    if (fill)
     {
-        if (m_Headings[i].root->IsActive() != headings[i])
-        {
-            m_Headings[i].root->SetActive(headings[i]);
-        }
+        const float done = std::max(m_Main.h, m_Main.w * static_cast<float>(job.received) / job.total);
+        m_Main.fill->color = Mixed(kAccent, 0.55f);
+        m_Main.fill->SetSize(done / kPixelsPerMeter, m_Main.h / kPixelsPerMeter);
+        Place(m_Main.fill->GetOwner(), m_Main.x + done / 2, m_Main.y + m_Main.h / 2);
     }
-
-    ShowGlow(m_Glow, m_Tab == Tab::All && count > 0 ? &m_Rows[0] : nullptr, m_GlowShown);
-
-    if (count > 0)
-    {
-        SetText(m_Empty, "");
-    }
-    else if (!m_Model->HasCatalog())
-    {
-        SetText(m_Empty, m_Model->Refreshing() ? "Getting the store..." : "The store could not be reached.");
-    }
-    else
-    {
-        SetText(m_Empty, m_Tab == Tab::Installed ? "Nothing installed yet." : "Nothing here for this device yet.");
-    }
+    ShowHints(hint);
 }
 
 void StoreApp::ShowPage()
@@ -996,35 +991,20 @@ void StoreApp::ShowPage()
     {
         Button& b = m_Buttons[i];
         const bool shown = !labels[i].empty();
-        if (b.root->IsActive() != shown)
-        {
-            b.root->SetActive(shown);
-        }
+        SetShown(b.root, shown);
         if (!shown)
         {
             continue;
         }
-        const float w = two ? half : full;
-        const float x = two ? kMargin + i * (half + 8) : kMargin;
-        if (w != b.w || x != b.x)
-        {
-            b.x = x;
-            b.w = w;
-            Place(b.back->GetOwner(), b.x + b.w / 2, b.y + b.h / 2);
-            Place(b.label->GetOwner(), b.x + b.w / 2, b.y + b.h / 2);
-            Place(b.ring->GetOwner(), b.x + b.w / 2, b.y + b.h / 2);
-            b.back->SetSize(b.w / kPixelsPerMeter, b.h / kPixelsPerMeter);
-            b.ring->SetSize((b.w + 6) / kPixelsPerMeter, (b.h + 6) / kPixelsPerMeter);
-            b.label->SetWidth(b.w / kPixelsPerMeter);
-        }
+        Resize(b, two ? kMargin + i * (half + 8) : kMargin, two ? half : full);
         SetText(b.label, labels[i]);
         b.back->color = backs[i];
         b.label->SetColor(inks[i]);
         // With buttons and two to pick from, a ring shows the one picked.
-        b.ring->GetOwner()->SetActive(two && !m_UsedPointer && i == m_PageButton);
+        SetShown(b.ring->GetOwner(), two && !m_UsedPointer && i == m_PageButton);
 
         const bool downloading = working && i == 0 && job.stage == Store::JobStage::Downloading && job.total > 0;
-        b.fill->GetOwner()->SetActive(downloading);
+        SetShown(b.fill->GetOwner(), downloading);
         if (downloading)
         {
             const float done = std::max(b.h, b.w * static_cast<float>(job.received) / job.total);
@@ -1074,26 +1054,23 @@ void StoreApp::ShowToast(float deltaMs)
     }
     m_ToastMs += deltaMs;
     const bool shown = !text.empty() && (m_Model->Busy() || m_ToastMs < kToastMs);
-    if (m_Toast->IsActive() != shown)
-    {
-        m_Toast->SetActive(shown);
-    }
+    SetShown(m_Toast, shown);
     if (!shown)
     {
         return;
     }
     SetText(m_ToastText, text);
-    // Over the bottom of the shelf, or above a page's buttons.
+    // Along the foot of the shelf, or above a page's buttons.
     const float y = m_PageId.empty() ? kToastY : 176.0f;
-    Place(m_ToastBack->GetOwner(), kWidth / 2, y + 11);
-    Place(m_ToastText->GetOwner(), kWidth / 2, y + 11);
-    m_ToastBar->GetOwner()->SetActive(progress);
+    Place(m_ToastBack->GetOwner(), kWidth / 2, y + kToastH / 2);
+    Place(m_ToastText->GetOwner(), kWidth / 2, y + kToastH / 2);
+    SetShown(m_ToastBar->GetOwner(), progress);
     if (progress)
     {
         const float full = kWidth - 2 * kMargin - 22;
         const float done = std::max(1.0f, full * static_cast<float>(job.received) / job.total);
         m_ToastBar->SetSize(done / kPixelsPerMeter, 2 / kPixelsPerMeter);
-        Place(m_ToastBar->GetOwner(), kMargin + 11 + done / 2, y + 19);
+        Place(m_ToastBar->GetOwner(), kMargin + 11 + done / 2, y + kToastH - 3);
     }
 }
 
@@ -1107,7 +1084,6 @@ void StoreApp::Update()
     m_Model->Update();
     Repeat(deltaMs);
     m_Rows = VisibleRows();
-    Layout();
 
     // The page slides in from the right over the shelf, which drifts left a
     // little; going back is the same the other way.
@@ -1130,6 +1106,7 @@ void StoreApp::Update()
     }
     m_Shelf->SetLocalPosition(-m_Slide * 0.3f * kWidth / kPixelsPerMeter, 0);
     m_Page->SetLocalPosition((1.0f - m_Slide) * kWidth / kPixelsPerMeter, 0);
+    ShowToast(deltaMs);
     if (shelfOn)
     {
         ShowHeader(deltaMs);
@@ -1139,7 +1116,6 @@ void StoreApp::Update()
     {
         ShowPage();
     }
-    ShowToast(deltaMs);
 }
 
 // ---------------------------------------------------------------- doing
@@ -1150,9 +1126,8 @@ void StoreApp::SelectTab(Tab tab)
     {
         m_Tab = tab;
         m_Selected = 0;
-        m_Scroll = 0;
-        m_ScrollShown = 0;
-        m_HighlightY = -1000;
+        m_TileScroll = 0;
+        m_TileScrollShown = 0;
     }
 }
 
@@ -1164,26 +1139,16 @@ void StoreApp::Select(int index)
         return;
     }
     m_Selected = std::clamp(index, 0, count - 1);
-    const Item* item = ItemOf(m_Selected);
-    if (!item)
+    // Keep it on the screen, with a little of the ones beside it.
+    const float left = TileX(m_Selected) - (m_Selected > 0 ? kTilePeek : 0.0f);
+    const float right = TileX(m_Selected) + kBigW + (m_Selected < count - 1 ? kTilePeek : 0.0f);
+    if (left < m_TileScroll)
     {
-        return;
+        m_TileScroll = left;
     }
-    // Keep it on the screen, with its heading when it is the first under one.
-    float top = item->top - kListPad;
-    if (item != m_Items.data() && (item - 1)->heading >= 0)
+    else if (right > m_TileScroll + kTilesW)
     {
-        top = (item - 1)->top;
-    }
-    const float bottom = item->top + item->height;
-    const float listHeight = kListBottom - kListTop - kBottomRoom;
-    if (top < m_Scroll)
-    {
-        m_Scroll = std::max(0.0f, top);
-    }
-    else if (bottom > m_Scroll + listHeight)
-    {
-        m_Scroll = bottom - listHeight;
+        m_TileScroll = right - kTilesW;
     }
 }
 
@@ -1204,6 +1169,32 @@ void StoreApp::Back()
 {
     m_PageId.clear();
     m_ConfirmRemove = false;
+}
+
+void StoreApp::PressMain()
+{
+    // Get and Update start at once; the rest is on the app's page, where
+    // removing asks first.
+    if (m_Rows.empty())
+    {
+        return;
+    }
+    const Store::AppRow& row = m_Rows[m_Selected];
+    const Store::JobStatus job = m_Model->Job();
+    if (m_Model->Busy() && job.appId == row.id)
+    {
+        if (job.stage == Store::JobStage::Downloading)
+        {
+            m_Model->Cancel();
+        }
+        return;
+    }
+    if (row.state == Store::AppState::Available || row.state == Store::AppState::UpdateAvailable)
+    {
+        m_Model->Install(row.id);
+        return;
+    }
+    Open(m_Selected);
 }
 
 void StoreApp::Press(int button)
@@ -1247,15 +1238,11 @@ void StoreApp::Press(int button)
 
 void StoreApp::OnKey(uint32_t key)
 {
+    // On the handheld: A is Enter, B Esc, X Space, Y Tab, Select Backspace,
+    // L1 Q and R1 E.
     namespace Keys = DekiInput::Keys;
     m_UsedPointer = false;
-    const bool onPage = !m_PageId.empty();
-    if (key == Keys::Tab)
-    {
-        m_Model->StartRefresh();
-        return;
-    }
-    if (onPage)
+    if (!m_PageId.empty())
     {
         if (key == Keys::Esc || key == Keys::Backspace)
         {
@@ -1273,32 +1260,40 @@ void StoreApp::OnKey(uint32_t key)
         }
         return;
     }
-    if (key == Keys::Up)
+    if (key == Keys::Left)
     {
         Select(m_Selected - 1);
     }
-    else if (key == Keys::Down)
+    else if (key == Keys::Right)
     {
         Select(m_Selected + 1);
     }
-    else if (key == Keys::Left || key == Keys::Q)
+    else if (key == Keys::Q)
     {
         SelectTab(static_cast<Tab>((static_cast<int>(m_Tab) + 3) % 4));
     }
-    else if (key == Keys::Right || key == Keys::E)
+    else if (key == Keys::E)
     {
         SelectTab(static_cast<Tab>((static_cast<int>(m_Tab) + 1) % 4));
     }
     else if (key == Keys::Enter || key == Keys::Space)
     {
+        PressMain();
+    }
+    else if (key == Keys::Tab)
+    {
         Open(m_Selected);
+    }
+    else if (key == Keys::Backspace)
+    {
+        m_Model->StartRefresh();
     }
 }
 
 void StoreApp::Repeat(float deltaMs)
 {
-    // Up and down held: again after a moment, then steadily (the handheld's
-    // driver sends one press for a held button).
+    // Left and right held: again after a moment, then steadily (the
+    // handheld's driver sends one press for a held button).
     if (m_HeldKey == 0 || !m_PageId.empty())
     {
         return;
@@ -1306,7 +1301,7 @@ void StoreApp::Repeat(float deltaMs)
     const float before = m_HeldMs;
     m_HeldMs += deltaMs;
     constexpr float kFirst = 350.0f;
-    constexpr float kEvery = 90.0f;
+    constexpr float kEvery = 110.0f;
     if (m_HeldMs >= kFirst)
     {
         const int was = before < kFirst ? -1 : static_cast<int>((before - kFirst) / kEvery);
@@ -1320,6 +1315,7 @@ void StoreApp::Repeat(float deltaMs)
 
 void StoreApp::OnTap(float x, float y)
 {
+    const auto inside = [x, y](const Button& b) { return x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h; };
     if (!m_PageId.empty())
     {
         if (y < 30 && x < 100)
@@ -1329,28 +1325,48 @@ void StoreApp::OnTap(float x, float y)
         }
         for (int i = 0; i < 2; ++i)
         {
-            const Button& b = m_Buttons[i];
-            if (b.root->IsActive() && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)
+            if (m_Buttons[i].root->IsActive() && inside(m_Buttons[i]))
             {
                 Press(i);
             }
         }
         return;
     }
-    if (y >= kSegY - 2 && y < kSegY + kSegH + 2)
+    if (y < kBarY + 6)
     {
         for (int tab = 0; tab < 4; ++tab)
         {
-            if (x >= kTabX[tab] && x < kTabX[tab] + kTabW[tab])
+            if (x >= kTabX[tab] - 5 && x < kTabX[tab] + kTabW[tab] + 5)
             {
                 SelectTab(static_cast<Tab>(tab));
             }
         }
         return;
     }
-    if (y >= kListTop && y < kListBottom)
+    if (m_Rows.empty())
     {
-        Open(RowAt(y - kListTop + m_ScrollShown));
+        return;
+    }
+    if (inside(m_Main))
+    {
+        PressMain();
+    }
+    else if (inside(m_More))
+    {
+        Open(m_Selected);
+    }
+    else if (y >= kTilesBottom - kBigH - 4 && y < kTilesBottom + 4)
+    {
+        // The picked one opens; another is picked.
+        const int index = TileAt(x - kTilesX + m_TileScrollShown);
+        if (index == m_Selected)
+        {
+            Open(index);
+        }
+        else if (index >= 0)
+        {
+            Select(index);
+        }
     }
 }
 
@@ -1360,7 +1376,7 @@ void StoreApp::OnInput(const DekiInput::InputEvent& event)
     namespace Keys = DekiInput::Keys;
     if (event.type == Type::KeyDown)
     {
-        if (event.key == Keys::Up || event.key == Keys::Down)
+        if (event.key == Keys::Left || event.key == Keys::Right)
         {
             m_HeldKey = event.key;
             m_HeldMs = 0;
@@ -1389,17 +1405,18 @@ void StoreApp::OnInput(const DekiInput::InputEvent& event)
         m_Dragging = false;
         m_PressX = x;
         m_PressY = y;
-        m_PressScroll = m_Scroll;
+        m_PressScroll = m_TileScroll;
     }
     else if ((event.type == Type::MouseMove || event.type == Type::TouchMove) && m_Pressed)
     {
-        if (!m_Dragging && std::fabs(y - m_PressY) > 6.0f && m_PageId.empty() && m_PressY >= kListTop)
+        // The row of pictures scrolls sideways under a finger.
+        if (!m_Dragging && std::fabs(x - m_PressX) > 6.0f && m_PageId.empty() && m_PressY >= kTilesBottom - kBigH - 4)
         {
             m_Dragging = true;
         }
         if (m_Dragging)
         {
-            m_Scroll = m_PressScroll - (y - m_PressY);
+            m_TileScroll = m_PressScroll - (x - m_PressX);
         }
     }
     else if ((event.type == Type::MouseButtonUp || event.type == Type::TouchUp) && m_Pressed)

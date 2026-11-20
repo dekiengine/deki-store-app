@@ -193,6 +193,43 @@
                 "color": "#FFFFFFFF",
                 "decorationColor": "#000000FF",
                 "font": {
+                  "guid": "7bd32a53-f264-0a3f-4dcf-1a9ecaa33c73",
+                  "source": "ef2b06f7-177b-4b02-a589-b6dc1d87958e"
+                },
+                "fontSize": 24,
+                "height": 2.0,
+                "ignoreClip": false,
+                "pixelScale": 1,
+                "pixelSnap": true,
+                "sortingOrder": 1,
+                "text": "Deki Store",
+                "verticalAlign": "Middle",
+                "width": 20.0
+              },
+              "type": "Deki2D::TextComponent"
+            }
+          ],
+          "id": 22,
+          "name": "HeroText",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "align": "Center",
+                "alphaMode": "Blend",
+                "color": "#FFFFFFFF",
+                "decorationColor": "#000000FF",
+                "font": {
                   "guid": "0bdaed7a-91f1-3c88-6870-d8a795da48b3",
                   "source": "f13cb36d-daa6-45c4-9811-565336a620ac"
                 },
@@ -226,6 +263,7 @@
             {
               "properties": {
                 "bodyText": 4,
+                "heroText": 22,
                 "labelText": 17,
                 "largeText": 13,
                 "smallText": 7,
