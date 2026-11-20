@@ -1,4 +1,7 @@
 {
   "formatVersion": 1,
-  "guid": "f13cb36d-daa6-45c4-9811-565336a620ac"
+  "guid": "f13cb36d-daa6-45c4-9811-565336a620ac",
+  "fontSettings": {
+    "anySize": true
+  }
 }

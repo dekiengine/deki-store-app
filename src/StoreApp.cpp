@@ -331,11 +331,7 @@ Deki2D::TextComponent* StoreApp::MakeText(Deki::Object* parent, Deki2D::TextComp
     Deki::Object* object = MakeObject("Text", parent);
     Place(object, x + w / 2, y + h / 2);
     auto* text = object->AddComponent<Deki2D::TextComponent>();
-    text->font = size->font;
-#ifdef DEKI_EDITOR
-    // In the editor a text picks the baked font by its own size.
-    text->fontSize = size->fontSize;
-#endif
+    UseFont(text, size);
     text->SetWidth(w / kPixelsPerMeter);
     text->SetHeight(h / kPixelsPerMeter);
     text->SetAlign(align);
@@ -507,10 +503,10 @@ void StoreApp::UseFont(Deki2D::TextComponent* text, Deki2D::TextComponent* size)
     {
         return;
     }
+    // The font and its size: an Any Size font is drawn at the size on the
+    // device too, a baked one picks the bake of that size.
     text->font = size->font;
-#ifdef DEKI_EDITOR
-    text->fontSize = size->fontSize;  // in the editor a text picks the baked font by its own size
-#endif
+    text->fontSize = size->fontSize;
 }
 
 void StoreApp::BuildSearch()
