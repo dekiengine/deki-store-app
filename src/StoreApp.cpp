@@ -66,7 +66,7 @@ constexpr float kToastMs = 4000.0f;  // how long a message stays
 
 // How the pictures are shown. The one behind the shelf is dark at its left
 // and its top and foot, so the words and the row over it can be read.
-const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 250, 70, 110 };
+const Store::PictureStyle kHeroStyle{ static_cast<int>(kWidth), static_cast<int>(kHeight), 0, 320, 70, 110 };
 const Store::PictureStyle kTileStyle{ kTileW, kTileH, 9 };
 const Store::PictureStyle kBigTileStyle{ kBigW, kBigH, 10 };
 const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
@@ -74,6 +74,8 @@ const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
 const Deki::Color kBg(9, 10, 15);
 const Deki::Color kText(246, 247, 250);
 const Deki::Color kSoft(190, 196, 210);
+const Deki::Color kSummaryInk(218, 222, 232);  // over a picture: a little brighter than kSoft
+const Deki::Color kShadow(0, 0, 0);
 const Deki::Color kDim(128, 136, 156);
 const Deki::Color kTabOff(150, 156, 172);
 const Deki::Color kAccent(82, 140, 255);
@@ -408,11 +410,26 @@ void StoreApp::BuildShelf()
     // What it is, on the dark left of the picture. Everything else is on its
     // page, which pressing it opens.
     m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
-    m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, 200, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
+    // Each over a dark copy of itself a pixel down and right, so its edges
+    // stay clear over a busy picture.
     Deki2D::TextComponent* hero = heroText.Get() ? heroText.Get() : largeText.Get();
-    m_Name = MakeText(m_Info, hero, kMargin, kNameY, 240, 30, kText, Deki2D::TextAlign::Left, 4);
-    m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kSummaryW, 28, kSoft, Deki2D::TextAlign::Left, 4);
-    m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
+    for (int shadow = 1; shadow >= 0; --shadow)
+    {
+        const float d = static_cast<float>(shadow);
+        const int order = 4 - shadow;
+        Deki2D::TextComponent* kind = MakeText(m_Info, labelText.Get(), kMargin + d, kKindY + d, 200, 12,
+                                               shadow ? kShadow : kAccentLight, Deki2D::TextAlign::Left, order);
+        Deki2D::TextComponent* name = MakeText(m_Info, hero, kMargin + d, kNameY + d, 240, 30, shadow ? kShadow : kText,
+                                               Deki2D::TextAlign::Left, order);
+        Deki2D::TextComponent* summary = MakeText(m_Info, smallText.Get(), kMargin + d, kSummaryY + d, kSummaryW, 28,
+                                                  shadow ? kShadow : kSummaryInk, Deki2D::TextAlign::Left, order);
+        summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
+        Deki2D::TextComponent** into[3] = { shadow ? &m_KindShadow : &m_Kind, shadow ? &m_NameShadow : &m_Name,
+                                            shadow ? &m_SummaryShadow : &m_Summary };
+        *into[0] = kind;
+        *into[1] = name;
+        *into[2] = summary;
+    }
 
     // The row of pictures, each made at the top left and moved as a whole.
     m_Tiles.resize(kTileSlots);
@@ -815,6 +832,9 @@ void StoreApp::ShowShelf(float deltaMs)
     }
     SetText(m_Name, OneLine(row->name, 16));
     SetText(m_Summary, OneLine(row->summary, 70));
+    SetText(m_KindShadow, m_Kind->text);
+    SetText(m_NameShadow, m_Name->text);
+    SetText(m_SummaryShadow, m_Summary->text);
 }
 
 void StoreApp::ShowPage()

@@ -28,8 +28,9 @@ float ShadeLeft(float at, float length)
     {
         return 0.0f;
     }
-    const float t = std::min(1.0f, std::max(0.0f, 1.0f - at / length) * 1.15f);
-    return std::pow(t, 0.9f);
+    // Fully dark for the first 45%, behind words, then gone by `length`.
+    const float t = std::clamp((at - length * 0.45f) / (length * 0.55f), 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
 }
 
 float ShadeTop(float at, float length)

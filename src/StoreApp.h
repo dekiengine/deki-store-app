@@ -167,6 +167,9 @@ private:
     Deki2D::TextComponent* m_Kind = nullptr;
     Deki2D::TextComponent* m_Name = nullptr;
     Deki2D::TextComponent* m_Summary = nullptr;
+    Deki2D::TextComponent* m_KindShadow = nullptr;  // a dark copy of each, under it
+    Deki2D::TextComponent* m_NameShadow = nullptr;
+    Deki2D::TextComponent* m_SummaryShadow = nullptr;
 
     std::vector<Tile> m_Tiles;
     Deki2D::ShapeComponent* m_TileRing = nullptr;
