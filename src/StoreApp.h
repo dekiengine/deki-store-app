@@ -186,6 +186,7 @@ private:
     Deki2D::TextComponent* m_Summary = nullptr;
     std::string m_NameShown;  // the app name the name text was fitted for
     int m_NameLines = 1;      // the lines it takes, one or two
+    int32_t m_NameSize = 0;   // its font size when it fits; a longer name is shown smaller
 
     std::vector<Tile> m_Tiles;
     Deki2D::ShapeComponent* m_TileRing = nullptr;

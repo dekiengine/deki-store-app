@@ -5,8 +5,10 @@
 #include "FocusSystem.h"
 #include "Keys.h"
 #include "Sprite.h"
+#include "deki-rendering/CameraComponent.h"
 
 #include "store/StoreFiles.h"
+#include "store/StoreLayout.h"
 #include "store/StoreKeys.h"
 
 #include <deki/LogSystem.h>
@@ -22,11 +24,11 @@
 
 namespace
 {
-// The screen is laid out at 320 x 240 and drawn larger on a larger screen.
-constexpr float kWidth = 320.0f;
-constexpr float kHeight = 240.0f;
+// The store is laid out in its own pixels, worked out for each screen (see
+// LayoutFor): 320 x 240 on a 320 x 240 screen, more of them on a larger one,
+// so a larger screen shows more rather than the same things larger.
 constexpr float kPixelsPerMeter = 16.0f;
-constexpr float kMargin = 14.0f;
+using Store::kMargin;
 
 // The tabs: words along the top, a short bar under the one picked.
 constexpr float kTabY = 8.0f;
@@ -36,13 +38,9 @@ constexpr float kTabW[4] = { 17.0f, 35.0f, 28.0f, 48.0f };
 constexpr float kBarY = 26.0f;
 constexpr float kBarW = 12.0f;
 
-// The app picked: its picture as a card on the right, and what it is, its
-// name and what it does to the left of it.
-constexpr int kCardW = 140;
-constexpr int kCardH = 105;
-constexpr float kCardX = kWidth - kMargin + 2 - kCardW;
-constexpr float kCardY = 40.0f;
-constexpr float kInfoW = kCardX - 10 - kMargin;
+// The app picked: what it is, its name and what it does, to the left of its
+// picture.
+using Store::kCardY;
 constexpr float kKindY = 46.0f;
 constexpr float kNameY = 58.0f;
 constexpr float kNameLineH = 26.0f;  // a long name takes two lines, and the rest moves down
@@ -53,39 +51,19 @@ constexpr float kSummaryY = kNameY + kNameLineH + 2;
 constexpr float kSearchY = 6.0f;
 constexpr float kSearchH = 20.0f;
 constexpr float kSearchSmallW = 92.0f;
-constexpr float kKeysTop = 146.0f;  // the keyboard's panel
 constexpr float kKeysW = 300.0f;
 constexpr float kKeysH = 86.0f;
 
-// The row of pictures along the foot. The one picked is larger; their feet
-// line up.
+// The row of pictures along the foot.
 constexpr float kTilesX = kMargin;
-constexpr float kTilesW = kWidth - 2 * kMargin;
-constexpr float kTilesBottom = 212.0f;
-constexpr int kTileW = 58;
-constexpr int kTileH = 44;
-constexpr int kBigW = 72;
-constexpr int kBigH = 54;
-constexpr float kTileGap = 8.0f;
+using Store::kTileGap;
 constexpr float kTilePeek = 30.0f;  // of the next one, kept on the screen
-constexpr int kTileSlots = 7;       // what fits on the screen, and one coming in
 
-// The buttons' names along the very foot, for the handheld.
-constexpr float kHintY = 222.0f;
 constexpr float kHintH = 12.0f;
-
-constexpr int kPagePictureW = 136;
-constexpr int kPagePictureH = 102;
-
-constexpr float kToastY = 218.0f;
 constexpr float kToastH = 20.0f;
 constexpr float kToastMs = 4000.0f;  // how long a message stays
 
-// How the pictures are shown.
-const Store::PictureStyle kCardStyle{ kCardW, kCardH, 12 };
-const Store::PictureStyle kTileStyle{ kTileW, kTileH, 9 };
-const Store::PictureStyle kBigTileStyle{ kBigW, kBigH, 10 };
-const Store::PictureStyle kPageStyle{ kPagePictureW, kPagePictureH, 12 };
+Store::Layout g_Layout;
 
 const Deki::Color kBg(9, 10, 15);
 const Deki::Color kText(246, 247, 250);
@@ -163,10 +141,11 @@ std::string Lower(const std::string& text)
 }
 
 // How many lines `text` takes in its box, or a lot when one word is wider
-// than the box. One when its font is not loaded yet.
+// than the box. One when its font is not loaded yet. Measured with the font
+// at the text's size: an Any Size font's own measures are of no size.
 int LinesOf(const Deki2D::TextComponent* text)
 {
-    const Deki2D::BitmapFont* font = text->font.Get();
+    const Deki2D::BitmapFont* font = text->GetDrawnFont();
     if (!font || text->text.empty())
     {
         return 1;
@@ -181,6 +160,53 @@ int LinesOf(const Deki2D::TextComponent* text)
         }
     }
     return std::max(1, static_cast<int>(lines.size()));
+}
+
+// `text` with each word wider than `width` pixels broken onto the next line
+// where it stops fitting, between characters.
+std::string BreakWideWords(const std::string& text, const Deki2D::BitmapFont* font, int32_t width)
+{
+    std::string out;
+    size_t start = 0;
+    while (start <= text.size())
+    {
+        size_t end = text.find(' ', start);
+        if (end == std::string::npos)
+        {
+            end = text.size();
+        }
+        std::string word = text.substr(start, end - start);
+        while (!word.empty() && font->MeasureWidth(word.c_str()) > width)
+        {
+            // The longest start of it that fits, a whole character at least.
+            size_t cut = 1;
+            while (cut < word.size() && (static_cast<unsigned char>(word[cut]) & 0xC0) == 0x80)
+            {
+                ++cut;
+            }
+            for (size_t next = cut + 1; next <= word.size(); ++next)
+            {
+                if (next < word.size() && (static_cast<unsigned char>(word[next]) & 0xC0) == 0x80)
+                {
+                    continue;
+                }
+                if (font->MeasureWidth(word.substr(0, next).c_str()) > width)
+                {
+                    break;
+                }
+                cut = next;
+            }
+            out += word.substr(0, cut) + '\n';
+            word.erase(0, cut);
+        }
+        out += word;
+        if (end < text.size())
+        {
+            out += ' ';
+        }
+        start = end + 1;
+    }
+    return out;
 }
 
 std::string SizeText(uint32_t bytes)
@@ -290,8 +316,8 @@ void StoreApp::Place(Deki::Object* object, float x, float y)
     // From screen pixels, (0, 0) at the top left, to meters from the parent,
     // y up. A parent that is not a group sits at the middle of the screen.
     const auto origin = g_Origins.find(object->GetParent());
-    const float ox = origin != g_Origins.end() ? origin->second.first : kWidth / 2;
-    const float oy = origin != g_Origins.end() ? origin->second.second : kHeight / 2;
+    const float ox = origin != g_Origins.end() ? origin->second.first : g_Layout.width / 2;
+    const float oy = origin != g_Origins.end() ? origin->second.second : g_Layout.height / 2;
     object->SetLocalPosition((x - ox) / kPixelsPerMeter, (oy - y) / kPixelsPerMeter);
 }
 
@@ -355,9 +381,9 @@ Deki2D::GradientComponent* StoreApp::MakeGlow(Deki::Object* parent, int order)
     // The whole screen, dark, with a soft glow coming down from the top. Top
     // to bottom rather than round: on a 16-bit screen a round one shows its
     // steps as rings, and dithering them looks grainy.
-    Deki::Object* object = MakeGroup("Glow", parent, kWidth / 2, kHeight / 2);
+    Deki::Object* object = MakeGroup("Glow", parent, g_Layout.width / 2, g_Layout.height / 2);
     auto* glow = object->AddComponent<Deki2D::GradientComponent>();
-    glow->SetArea(kWidth / kPixelsPerMeter, kHeight / kPixelsPerMeter);
+    glow->SetArea(g_Layout.width / kPixelsPerMeter, g_Layout.height / kPixelsPerMeter);
     glow->SetLinearGradient(1.5707964f);
     glow->SetDithering(Deki2D::GradientDitherMode::None);
     glow->SetSortingOrder(order);
@@ -380,7 +406,7 @@ void StoreApp::SetGlowColour(Deki2D::GradientComponent* glow, const uint8_t rgb[
 StoreApp::Button StoreApp::MakeButton(Deki::Object* parent, float x, float y, float w, float h, int order)
 {
     Button button;
-    button.root = MakeGroup("Button", parent, kWidth / 2, kHeight / 2);
+    button.root = MakeGroup("Button", parent, g_Layout.width / 2, g_Layout.height / 2);
     button.back = MakeShape(button.root, x, y, w, h, kLight, h / 2, order);
     button.fill = MakeShape(button.root, x, y, w, h, kAccent, h / 2, order + 1);
     button.label = MakeText(button.root, labelText.Get(), x, y, w, h, kInk, Deki2D::TextAlign::Center, order + 2);
@@ -402,8 +428,8 @@ void StoreApp::Resize(Button& b, float x, float w)
     }
     b.x = x;
     b.w = w;
-    const float cx = (b.x + b.w / 2 - kWidth / 2) / kPixelsPerMeter;
-    const float cy = (kHeight / 2 - (b.y + b.h / 2)) / kPixelsPerMeter;
+    const float cx = (b.x + b.w / 2 - g_Layout.width / 2) / kPixelsPerMeter;
+    const float cy = (g_Layout.height / 2 - (b.y + b.h / 2)) / kPixelsPerMeter;
     b.back->GetOwner()->SetLocalPosition(cx, cy);
     b.label->GetOwner()->SetLocalPosition(cx, cy);
     b.ring->GetOwner()->SetLocalPosition(cx, cy);
@@ -416,11 +442,15 @@ StoreApp::Hint StoreApp::MakeHint(Deki::Object* parent, const char* letter, floa
 {
     // A round key for a face button, a rounded one for a shoulder button.
     Hint hint;
-    hint.key = MakeShape(parent, 0, kHintY, w, kHintH, kLight, w > kHintH ? 4.0f : kHintH / 2, order);
-    hint.letter = MakeText(parent, labelText.Get(), 0, kHintY, w, kHintH, kInk, Deki2D::TextAlign::Center, order + 1);
+    hint.key = MakeShape(parent, 0, g_Layout.hintY, w, kHintH, kLight, w > kHintH ? 4.0f : kHintH / 2, order);
+    hint.letter =
+        MakeText(parent, labelText.Get(), 0, g_Layout.hintY, w, kHintH, kInk, Deki2D::TextAlign::Center, order + 1);
     hint.letter->SetText(letter);
+    // On the capitals' middle, which is the key's: Middle counts the room
+    // below the line too, which puts a capital letter high.
+    hint.letter->SetVerticalAlign(Deki2D::TextVerticalAlign::CapCenter);
     hint.label =
-        MakeText(parent, smallText.Get(), 0, kHintY - 2, 60, kHintH + 4, kSoft, Deki2D::TextAlign::Left, order);
+        MakeText(parent, smallText.Get(), 0, g_Layout.hintY - 2, 60, kHintH + 4, kSoft, Deki2D::TextAlign::Left, order);
     return hint;
 }
 
@@ -443,58 +473,62 @@ void StoreApp::BuildShelf()
 
     // The picked app's picture as a card: the one before under the one now,
     // which fades in, over a frame that shows while it loads.
-    m_Info = MakeGroup("Info", m_Shelf, kWidth / 2, kHeight / 2);
-    MakeShape(m_Info, kCardX, kCardY, kCardW, kCardH, kWait, 12, 1);
+    m_Info = MakeGroup("Info", m_Shelf, g_Layout.width / 2, g_Layout.height / 2);
+    MakeShape(m_Info, g_Layout.cardX, kCardY, g_Layout.cardW, g_Layout.cardH, kWait, 12, 1);
     for (int i = 0; i < 2; ++i)
     {
-        m_Heroes[i] = MakePicture(m_Info, kCardX + kCardW / 2.0f, kCardY + kCardH / 2.0f, 2 + i);
+        m_Heroes[i] =
+            MakePicture(m_Info, g_Layout.cardX + g_Layout.cardW / 2.0f, kCardY + g_Layout.cardH / 2.0f, 2 + i);
         m_Heroes[i]->GetOwner()->SetActive(false);
     }
 
     // What it is, to the left of it. Everything else is on its page, which
     // pressing it opens.
     Deki2D::TextComponent* name = heroText.Get() ? heroText.Get() : largeText.Get();
-    m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, kInfoW, 12, kAccentLight, Deki2D::TextAlign::Left, 4);
-    m_Name = MakeText(m_Info, name, kMargin, kNameY, kInfoW + 8, kNameLineH, kText, Deki2D::TextAlign::Left, 4);
+    m_Kind = MakeText(m_Info, labelText.Get(), kMargin, kKindY, g_Layout.infoW, 12, kAccentLight,
+                      Deki2D::TextAlign::Left, 4);
+    m_Name = MakeText(m_Info, name, kMargin, kNameY, g_Layout.infoW + 8, kNameLineH, kText, Deki2D::TextAlign::Left, 4);
     m_Name->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
-    m_Summary = MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, kInfoW, 56, kSoft, Deki2D::TextAlign::Left, 4);
+    m_NameSize = m_Name->fontSize;
+    m_Summary =
+        MakeText(m_Info, smallText.Get(), kMargin, kSummaryY, g_Layout.infoW, 56, kSoft, Deki2D::TextAlign::Left, 4);
     m_Summary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
 
     // The row of pictures, each made at the top left and moved as a whole.
-    m_Tiles.resize(kTileSlots);
+    m_Tiles.resize(static_cast<size_t>(g_Layout.tileSlots));
     for (Tile& tile : m_Tiles)
     {
         tile.root = MakeGroup("Tile", m_Shelf, 0, 0);
-        tile.frame = MakeShape(tile.root, 0, 0, kTileW, kTileH, kWait, 9, 2);
-        tile.picture = MakePicture(tile.root, kTileW / 2.0f, kTileH / 2.0f, 3);
-        tile.dot = MakeShape(tile.root, kTileW - 9, 3, 6, 6, kAccent, 3, 4);
+        tile.frame = MakeShape(tile.root, 0, 0, g_Layout.tileW, g_Layout.tileH, kWait, 9, 2);
+        tile.picture = MakePicture(tile.root, g_Layout.tileW / 2.0f, g_Layout.tileH / 2.0f, 3);
+        tile.dot = MakeShape(tile.root, g_Layout.tileW - 9, 3, 6, 6, kAccent, 3, 4);
         tile.root->SetActive(false);
     }
-    m_TileRing = MakeRing(m_Shelf, 0, 0, kBigW + 6, kBigH + 6, kText, 13, 2, 6);
+    m_TileRing = MakeRing(m_Shelf, 0, 0, g_Layout.bigW + 6, g_Layout.bigH + 6, kText, 13, 2, 6);
 
     // The buttons' names along the foot: a key and what it does, from `x`.
-    m_Hints = MakeGroup("Hints", m_Shelf, kWidth / 2, kHeight / 2);
+    m_Hints = MakeGroup("Hints", m_Shelf, g_Layout.width / 2, g_Layout.height / 2);
     const auto hint = [this](Deki::Object* parent, const char* letter, const char* label, float x, float keyW)
     {
         const Hint made = MakeHint(parent, letter, keyW, 4);
         made.label->SetText(label);
-        Place(made.key->GetOwner(), x + keyW / 2, kHintY + kHintH / 2);
-        Place(made.letter->GetOwner(), x + keyW / 2, kHintY + kHintH / 2);
-        Place(made.label->GetOwner(), x + keyW + 4 + 30, kHintY + kHintH / 2);
+        Place(made.key->GetOwner(), x + keyW / 2, g_Layout.hintY + kHintH / 2);
+        Place(made.letter->GetOwner(), x + keyW / 2, g_Layout.hintY + kHintH / 2);
+        Place(made.label->GetOwner(), x + keyW + 4 + 30, g_Layout.hintY + kHintH / 2);
         return made;
     };
     hint(m_Hints, "A", "Open", kMargin, kHintH);
     hint(m_Hints, "Y", "Search", kMargin + 58, kHintH);
     // L R Tabs, or B Clear while the shelf shows what a search found.
-    m_TabsHint = MakeGroup("TabsHint", m_Hints, kWidth / 2, kHeight / 2);
-    hint(m_TabsHint, "L", "", kWidth - kMargin - 64, 14).label->GetOwner()->SetActive(false);
-    hint(m_TabsHint, "R", "Tabs", kWidth - kMargin - 47, 14);
-    m_ClearHint = MakeGroup("ClearHint", m_Hints, kWidth / 2, kHeight / 2);
-    hint(m_ClearHint, "B", "Clear", kWidth - kMargin - 45, kHintH);
+    m_TabsHint = MakeGroup("TabsHint", m_Hints, g_Layout.width / 2, g_Layout.height / 2);
+    hint(m_TabsHint, "L", "", g_Layout.width - kMargin - 64, 14).label->GetOwner()->SetActive(false);
+    hint(m_TabsHint, "R", "Tabs", g_Layout.width - kMargin - 47, 14);
+    m_ClearHint = MakeGroup("ClearHint", m_Hints, g_Layout.width / 2, g_Layout.height / 2);
+    hint(m_ClearHint, "B", "Clear", g_Layout.width - kMargin - 45, kHintH);
     m_ClearHint->SetActive(false);
 
-    m_Empty =
-        MakeText(m_Shelf, bodyText.Get(), kMargin, 90, kWidth - 2 * kMargin, 40, kDim, Deki2D::TextAlign::Center, 4);
+    m_Empty = MakeText(m_Shelf, bodyText.Get(), kMargin, g_Layout.height * 0.375f, g_Layout.width - 2 * kMargin, 40,
+                       kDim, Deki2D::TextAlign::Center, 4);
 }
 
 void StoreApp::UseFont(Deki2D::TextComponent* text, Deki2D::TextComponent* size) const
@@ -557,14 +591,15 @@ void StoreApp::BuildSearch()
     box->AddOnSubmitCallback([this](const std::string&) { StopTyping(); });
 
     // The keyboard, on a panel of its own that slides up from the foot.
-    m_Keys = MakeGroup("Keys", m_Shelf, kWidth / 2, kHeight / 2);
-    m_KeysBack = MakeShape(m_Keys, 0, kKeysTop, kWidth, kHeight - kKeysTop + 14, kPanel, 14, 70);
+    m_Keys = MakeGroup("Keys", m_Shelf, g_Layout.width / 2, g_Layout.height / 2);
+    m_KeysBack =
+        MakeShape(m_Keys, 0, g_Layout.keysTop, g_Layout.width, g_Layout.height - g_Layout.keysTop + 14, kPanel, 14, 70);
     keys->GetOwner()->SetParent(m_Keys);
     keys->width = kKeysW / kPixelsPerMeter;
     keys->height = kKeysH / kPixelsPerMeter;
     keys->isEnabled = false;
     keys->SyncParts();
-    Place(keys->GetOwner(), kWidth / 2, kKeysTop + 4 + kKeysH / 2);
+    Place(keys->GetOwner(), g_Layout.width / 2, g_Layout.keysTop + 4 + kKeysH / 2);
     for (Deki::Object* part : keys->GetOwner()->GetChildren())
     {
         const std::string& name = part->GetName();
@@ -594,24 +629,24 @@ void StoreApp::BuildPage()
 {
     // The page has a background of its own and is drawn over the shelf, which
     // shows beside it while it slides in.
-    m_Page = MakeGroup("Page", m_Root, kWidth / 2, kHeight / 2);
+    m_Page = MakeGroup("Page", m_Root, g_Layout.width / 2, g_Layout.height / 2);
     m_PageGlow = MakeGlow(m_Page, 50);
     MakeText(m_Page, labelText.Get(), kMargin, 8, 80, 20, kSoft, Deki2D::TextAlign::Left, 54)->SetText("< Store");
     const float py = 34;
-    m_PageFrame = MakeShape(m_Page, kMargin, py, kPagePictureW, kPagePictureH, kWait, 12, 53);
-    m_PagePicture = MakePicture(m_Page, kMargin + kPagePictureW / 2.0f, py + kPagePictureH / 2.0f, 54);
-    const float x = kMargin + kPagePictureW + 12;
-    const float w = kWidth - kMargin - x;
+    m_PageFrame = MakeShape(m_Page, kMargin, py, g_Layout.pageW, g_Layout.pageH, kWait, 12, 53);
+    m_PagePicture = MakePicture(m_Page, kMargin + g_Layout.pageW / 2.0f, py + g_Layout.pageH / 2.0f, 54);
+    const float x = kMargin + g_Layout.pageW + 12;
+    const float w = g_Layout.width - kMargin - x;
     m_PageName = MakeText(m_Page, largeText.Get(), x, py - 2, w, 26, kText, Deki2D::TextAlign::Left, 54);
     m_PageDeveloper = MakeText(m_Page, smallText.Get(), x, py + 24, w, 14, kAccentLight, Deki2D::TextAlign::Left, 54);
     m_PageFacts = MakeText(m_Page, smallText.Get(), x, py + 38, w, 14, kDim, Deki2D::TextAlign::Left, 54);
     m_PageChip = MakeShape(m_Page, x, py + 58, 86, 18, Mixed(kGreen, 0.2f), 9, 53);
     m_PageChipText = MakeText(m_Page, smallText.Get(), x, py + 58, 86, 18, kGreen, Deki2D::TextAlign::Center, 54);
-    m_PageSummary =
-        MakeText(m_Page, bodyText.Get(), kMargin, 146, kWidth - 2 * kMargin, 40, kSoft, Deki2D::TextAlign::Left, 54);
+    m_PageSummary = MakeText(m_Page, bodyText.Get(), kMargin, g_Layout.pageSummaryY, g_Layout.width - 2 * kMargin,
+                             g_Layout.buttonsY - g_Layout.pageSummaryY - 18, kSoft, Deki2D::TextAlign::Left, 54);
     m_PageSummary->SetVerticalAlign(Deki2D::TextVerticalAlign::Top);
-    m_Buttons[0] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26, 61);
-    m_Buttons[1] = MakeButton(m_Page, kMargin, 204, kWidth - 2 * kMargin, 26, 61);
+    m_Buttons[0] = MakeButton(m_Page, kMargin, g_Layout.buttonsY, g_Layout.width - 2 * kMargin, 26, 61);
+    m_Buttons[1] = MakeButton(m_Page, kMargin, g_Layout.buttonsY, g_Layout.width - 2 * kMargin, 26, 61);
 }
 
 void StoreApp::Start()
@@ -654,21 +689,34 @@ void StoreApp::Start()
     m_Pictures = std::make_unique<Store::PictureCache>(*m_Net, places.host);
     DEKI_LOG_INFO("StoreApp: %s, host %s, data %s", device->name.c_str(), places.host.c_str(), places.data.c_str());
 
-    // The screens.
-    m_Root = MakeGroup("Store", GetOwner(), kWidth / 2, kHeight / 2);
+    // The screens, laid out for this one, and the camera showing all of it:
+    // each of the store's pixels `scale` of the screen's.
+    const Deki::Engine& engine = Deki::Engine::GetInstance();
+    g_Layout = Store::LayoutFor(engine.GetScreenWidth(), engine.GetScreenHeight());
+    if (Deki::Object* cameraObject = GetOwner()->GetOwnerScene()->FindDekiObject("Camera"))
+    {
+        if (auto* camera = cameraObject->GetComponent<DekiRendering::CameraComponent>())
+        {
+            camera->SetOrthoHeight(g_Layout.height / kPixelsPerMeter);
+        }
+    }
+    DEKI_LOG_INFO("StoreApp: laid out at %.0f x %.0f, %.1f screen pixels each", g_Layout.width, g_Layout.height,
+                  g_Layout.scale);
+    m_Root = MakeGroup("Store", GetOwner(), g_Layout.width / 2, g_Layout.height / 2);
     std::copy(kDefaultGlow, kDefaultGlow + 3, m_GlowShown);
     std::copy(kDefaultGlow, kDefaultGlow + 3, m_PageGlowShown);
-    m_Shelf = MakeGroup("Shelf", m_Root, kWidth / 2, kHeight / 2);
+    m_Shelf = MakeGroup("Shelf", m_Root, g_Layout.width / 2, g_Layout.height / 2);
     BuildHeader();
     BuildShelf();
     BuildSearch();
     BuildPage();
 
-    m_Toast = MakeGroup("Toast", m_Root, kWidth / 2, kHeight / 2);
-    m_ToastBack = MakeShape(m_Toast, kMargin, kToastY, kWidth - 2 * kMargin, kToastH, kToast, kToastH / 2, 80);
-    m_ToastText = MakeText(m_Toast, smallText.Get(), kMargin + 10, kToastY, kWidth - 2 * kMargin - 20, kToastH, kText,
-                           Deki2D::TextAlign::Center, 81);
-    m_ToastBar = MakeShape(m_Toast, kMargin + 11, kToastY + kToastH - 4, 1, 2, kAccent, 1, 82);
+    m_Toast = MakeGroup("Toast", m_Root, g_Layout.width / 2, g_Layout.height / 2);
+    m_ToastBack =
+        MakeShape(m_Toast, kMargin, g_Layout.toastY, g_Layout.width - 2 * kMargin, kToastH, kToast, kToastH / 2, 80);
+    m_ToastText = MakeText(m_Toast, smallText.Get(), kMargin + 10, g_Layout.toastY, g_Layout.width - 2 * kMargin - 20,
+                           kToastH, kText, Deki2D::TextAlign::Center, 81);
+    m_ToastBar = MakeShape(m_Toast, kMargin + 11, g_Layout.toastY + kToastH - 4, 1, 2, kAccent, 1, 82);
     m_Toast->SetActive(false);
 
     m_InputCallback =
@@ -682,14 +730,14 @@ void StoreApp::Start()
 float StoreApp::TileX(int index) const
 {
     // Every picture is small but the one picked, which pushes the rest along.
-    const float x = static_cast<float>(index) * (kTileW + kTileGap);
-    return index > m_Selected ? x + (kBigW - kTileW) : x;
+    const float x = static_cast<float>(index) * (g_Layout.tileW + kTileGap);
+    return index > m_Selected ? x + (g_Layout.bigW - g_Layout.tileW) : x;
 }
 
 float StoreApp::TilesWidth() const
 {
     const int count = static_cast<int>(m_Rows.size());
-    return count == 0 ? 0.0f : TileX(count - 1) + (count - 1 == m_Selected ? kBigW : kTileW);
+    return count == 0 ? 0.0f : TileX(count - 1) + (count - 1 == m_Selected ? g_Layout.bigW : g_Layout.tileW);
 }
 
 int StoreApp::TileAt(float x) const
@@ -698,7 +746,7 @@ int StoreApp::TileAt(float x) const
     const int count = static_cast<int>(m_Rows.size());
     for (int i = 0; i < count; ++i)
     {
-        const float w = i == m_Selected ? kBigW : kTileW;
+        const float w = i == m_Selected ? g_Layout.bigW : g_Layout.tileW;
         if (x >= TileX(i) - kTileGap / 2 && x < TileX(i) + w + kTileGap / 2)
         {
             return i;
@@ -831,7 +879,7 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
 {
     // A new picture fades in over the one before once it has come. An app
     // with no picture fades to the background.
-    Deki2D::Sprite* want = row ? PictureFor(*row, kCardStyle) : nullptr;
+    Deki2D::Sprite* want = row ? PictureFor(*row, g_Layout.cardStyle) : nullptr;
     const bool none = !row || !row->app || row->app->screenshots.empty();
     if (want != m_HeroNow && (want || none))
     {
@@ -855,7 +903,7 @@ void StoreApp::ShowTiles(float deltaMs)
 {
     // Under the keyboard while it is up: none.
     const int count = m_KeysShown > 0.0f ? 0 : static_cast<int>(m_Rows.size());
-    const float maxScroll = std::max(0.0f, TilesWidth() - kTilesW);
+    const float maxScroll = std::max(0.0f, TilesWidth() - g_Layout.tilesW);
     m_TileScroll = std::clamp(m_TileScroll, 0.0f, maxScroll);
     if (m_Dragging)
     {
@@ -868,14 +916,14 @@ void StoreApp::ShowTiles(float deltaMs)
 
     int slot = 0;
     bool ring = false;
-    for (int i = 0; i < count && slot < kTileSlots; ++i)
+    for (int i = 0; i < count && slot < g_Layout.tileSlots; ++i)
     {
         const bool big = i == m_Selected;
-        const float w = big ? kBigW : kTileW;
-        const float h = big ? kBigH : kTileH;
+        const float w = big ? g_Layout.bigW : g_Layout.tileW;
+        const float h = big ? g_Layout.bigH : g_Layout.tileH;
         const float x = kTilesX + TileX(i) - m_TileScrollShown;
-        const float y = kTilesBottom - h;
-        if (x + w < 0 || x > kWidth)
+        const float y = g_Layout.tilesBottom - h;
+        if (x + w < 0 || x > g_Layout.width)
         {
             continue;
         }
@@ -896,7 +944,7 @@ void StoreApp::ShowTiles(float deltaMs)
         tile.index = i;
         Place(tile.root, x, y);
         const Store::AppRow& row = m_Rows[i];
-        Deki2D::Sprite* picture = PictureFor(row, big ? kBigTileStyle : kTileStyle);
+        Deki2D::Sprite* picture = PictureFor(row, big ? g_Layout.bigTileStyle : g_Layout.tileStyle);
         SetPicture(tile.picture, picture);
         SetShown(tile.picture->GetOwner(), picture != nullptr);
         SetShown(tile.dot->GetOwner(), row.state == Store::AppState::UpdateAvailable);
@@ -906,7 +954,7 @@ void StoreApp::ShowTiles(float deltaMs)
             Place(m_TileRing->GetOwner(), x + w / 2, y + h / 2);
         }
     }
-    for (int i = slot; i < kTileSlots; ++i)
+    for (int i = slot; i < g_Layout.tileSlots; ++i)
     {
         if (m_Tiles[i].index != -1)
         {
@@ -928,8 +976,11 @@ void StoreApp::ShowHints()
 
 void StoreApp::ShowName(const std::string& name)
 {
-    // Up to two lines; a name longer than that is cut where it stops
-    // fitting and ends in "...". Fitted once for each name, by its font.
+    // Up to two lines. A name longer than that, or with a word wider than the
+    // line, is drawn smaller until it fits, down to 60% of its size. A word
+    // wider than the line even then is broken onto the next one, and a name
+    // that still takes more than two lines is cut where it stops fitting and
+    // ends in "...". Fitted once for each name, by its font.
     if (name == m_NameShown)
     {
         return;
@@ -938,7 +989,38 @@ void StoreApp::ShowName(const std::string& name)
     m_Name->SetHeight(2 * kNameLineH / kPixelsPerMeter);
     std::string shown = name;
     m_Name->SetText(shown);
+    const int32_t smallest = std::max<int32_t>(1, static_cast<int32_t>(std::lround(m_NameSize * 0.6f)));
+    int32_t size = m_NameSize;
+    m_Name->SetFontSize(size);
     int lines = LinesOf(m_Name);
+    while (lines > 2 && size > smallest)
+    {
+        m_Name->SetFontSize(--size);
+        lines = LinesOf(m_Name);
+    }
+    // A word wider than the line even then is broken onto the next line,
+    // from the full size down, rather than cut.
+    if (lines > 2)
+    {
+        const int32_t width = static_cast<int32_t>((g_Layout.infoW + 8));
+        for (size = m_NameSize; size >= smallest; --size)
+        {
+            m_Name->SetFontSize(size);
+            const Deki2D::BitmapFont* font = m_Name->GetDrawnFont();
+            if (!font)
+            {
+                break;
+            }
+            shown = BreakWideWords(name, font, width);
+            m_Name->SetText(shown);
+            lines = LinesOf(m_Name);
+            if (lines <= 2)
+            {
+                break;
+            }
+        }
+        size = std::max(size, smallest);
+    }
     while (lines > 2 && !shown.empty())
     {
         // A character shorter each time (all of its UTF-8 bytes), then "...".
@@ -958,13 +1040,15 @@ void StoreApp::ShowName(const std::string& name)
         lines = LinesOf(m_Name);
     }
     m_NameLines = std::clamp(lines, 1, 2);
-    m_Name->SetHeight(m_NameLines * kNameLineH / kPixelsPerMeter);
-    Place(m_Name->GetOwner(), kMargin + (kInfoW + 8) / 2, kNameY + m_NameLines * kNameLineH / 2);
-    // The description below it, to the foot of the picture.
-    const float top = kSummaryY + (m_NameLines - 1) * kNameLineH;
-    const float height = kCardY + kCardH - top;
+    // Its lines as much shorter as its letters, and the description below
+    // it, to the foot of the picture.
+    const float lineH = m_NameSize > 0 ? kNameLineH * static_cast<float>(size) / m_NameSize : kNameLineH;
+    m_Name->SetHeight(m_NameLines * lineH / kPixelsPerMeter);
+    Place(m_Name->GetOwner(), kMargin + (g_Layout.infoW + 8) / 2, kNameY + m_NameLines * lineH / 2);
+    const float top = kNameY + m_NameLines * lineH + 2;
+    const float height = kCardY + g_Layout.cardH - top;
     m_Summary->SetHeight(height / kPixelsPerMeter);
-    Place(m_Summary->GetOwner(), kMargin + kInfoW / 2, top + height / 2);
+    Place(m_Summary->GetOwner(), kMargin + g_Layout.infoW / 2, top + height / 2);
 }
 
 void StoreApp::ShowSearch(float deltaMs)
@@ -977,18 +1061,18 @@ void StoreApp::ShowSearch(float deltaMs)
     }
     // The box: small at the top right, the whole bar while it is used.
     const bool wide = m_Typing || !m_Search.empty();
-    const float w = wide ? kWidth - 2 * kMargin : kSearchSmallW;
+    const float w = wide ? g_Layout.width - 2 * kMargin : kSearchSmallW;
     if (box->width != w / kPixelsPerMeter)
     {
         box->width = w / kPixelsPerMeter;
         box->SyncParts();
     }
-    Place(box->GetOwner(), kWidth - kMargin - w / 2, kSearchY + kSearchH / 2);
+    Place(box->GetOwner(), g_Layout.width - kMargin - w / 2, kSearchY + kSearchH / 2);
 
     // The keyboard slides up while typing and down after.
     Ease(m_KeysShown, m_Typing ? 1.0f : 0.0f, deltaMs, 0.002f);
     SetShown(m_Keys, m_KeysShown > 0.0f);
-    const float drop = (1.0f - m_KeysShown) * (kHeight - kKeysTop + 16);
+    const float drop = (1.0f - m_KeysShown) * (g_Layout.height - g_Layout.keysTop + 16);
     m_Keys->SetLocalPosition(0, -drop / kPixelsPerMeter);
     // Not typing: neither keeps the focus (a tap on OK hands it back to the
     // box after the box said it was done).
@@ -1111,7 +1195,7 @@ void StoreApp::ShowPage()
     m_PageChipText->SetColor(chip);
     m_PageChip->color = Mixed(chip, 0.2f);
     SetText(m_PageSummary, row.summary);
-    Deki2D::Sprite* picture = PictureFor(row, kPageStyle);
+    Deki2D::Sprite* picture = PictureFor(row, g_Layout.pageStyle);
     SetPicture(m_PagePicture, picture);
     m_PagePicture->GetOwner()->SetActive(picture != nullptr);
 
@@ -1160,7 +1244,7 @@ void StoreApp::ShowPage()
 
     // One button the whole width, or two side by side.
     const bool two = !labels[1].empty();
-    const float full = kWidth - 2 * kMargin;
+    const float full = g_Layout.width - 2 * kMargin;
     const float half = (full - 8) / 2;
     for (int i = 0; i < 2; ++i)
     {
@@ -1236,13 +1320,13 @@ void StoreApp::ShowToast(float deltaMs)
     }
     SetText(m_ToastText, text);
     // Along the foot of the shelf, or above a page's buttons.
-    const float y = m_PageId.empty() ? kToastY : 176.0f;
-    Place(m_ToastBack->GetOwner(), kWidth / 2, y + kToastH / 2);
-    Place(m_ToastText->GetOwner(), kWidth / 2, y + kToastH / 2);
+    const float y = m_PageId.empty() ? g_Layout.toastY : g_Layout.buttonsY - 28;
+    Place(m_ToastBack->GetOwner(), g_Layout.width / 2, y + kToastH / 2);
+    Place(m_ToastText->GetOwner(), g_Layout.width / 2, y + kToastH / 2);
     SetShown(m_ToastBar->GetOwner(), progress);
     if (progress)
     {
-        const float full = kWidth - 2 * kMargin - 22;
+        const float full = g_Layout.width - 2 * kMargin - 22;
         const float done = std::max(1.0f, full * static_cast<float>(job.received) / job.total);
         m_ToastBar->SetSize(done / kPixelsPerMeter, 2 / kPixelsPerMeter);
         Place(m_ToastBar->GetOwner(), kMargin + 11 + done / 2, y + kToastH - 3);
@@ -1280,8 +1364,8 @@ void StoreApp::Update()
     {
         m_PageShown.clear();
     }
-    m_Shelf->SetLocalPosition(-m_Slide * 0.3f * kWidth / kPixelsPerMeter, 0);
-    m_Page->SetLocalPosition((1.0f - m_Slide) * kWidth / kPixelsPerMeter, 0);
+    m_Shelf->SetLocalPosition(-m_Slide * 0.3f * g_Layout.width / kPixelsPerMeter, 0);
+    m_Page->SetLocalPosition((1.0f - m_Slide) * g_Layout.width / kPixelsPerMeter, 0);
     ShowToast(deltaMs);
     if (shelfOn)
     {
@@ -1370,14 +1454,14 @@ void StoreApp::Select(int index)
     m_Selected = std::clamp(index, 0, count - 1);
     // Keep it on the screen, with a little of the ones beside it.
     const float left = TileX(m_Selected) - (m_Selected > 0 ? kTilePeek : 0.0f);
-    const float right = TileX(m_Selected) + kBigW + (m_Selected < count - 1 ? kTilePeek : 0.0f);
+    const float right = TileX(m_Selected) + g_Layout.bigW + (m_Selected < count - 1 ? kTilePeek : 0.0f);
     if (left < m_TileScroll)
     {
         m_TileScroll = left;
     }
-    else if (right > m_TileScroll + kTilesW)
+    else if (right > m_TileScroll + g_Layout.tilesW)
     {
-        m_TileScroll = right - kTilesW;
+        m_TileScroll = right - g_Layout.tilesW;
     }
 }
 
@@ -1558,7 +1642,7 @@ void StoreApp::OnTap(float x, float y)
     if (y < kBarY + 6)
     {
         // The search box, small at the right or the whole bar; else a tab.
-        const float boxX = kWidth - kMargin - (searching ? kWidth - 2 * kMargin : kSearchSmallW);
+        const float boxX = g_Layout.width - kMargin - (searching ? g_Layout.width - 2 * kMargin : kSearchSmallW);
         if (x >= boxX)
         {
             StartTyping();
@@ -1573,7 +1657,7 @@ void StoreApp::OnTap(float x, float y)
         }
         return;
     }
-    if (m_Typing && y >= kKeysTop)
+    if (m_Typing && y >= g_Layout.keysTop)
     {
         return;  // the keyboard's own
     }
@@ -1581,7 +1665,7 @@ void StoreApp::OnTap(float x, float y)
     {
         return;
     }
-    if (y >= kCardY && y < kCardY + kCardH)
+    if (y >= kCardY && y < kCardY + g_Layout.cardH)
     {
         Open(m_Selected);  // the picked app's name or picture
     }
@@ -1589,7 +1673,7 @@ void StoreApp::OnTap(float x, float y)
     {
         return;
     }
-    else if (y >= kTilesBottom - kBigH - 4 && y < kTilesBottom + 4)
+    else if (y >= g_Layout.tilesBottom - g_Layout.bigH - 4 && y < g_Layout.tilesBottom + 4)
     {
         // The picked one opens; another is picked.
         const int index = TileAt(x - kTilesX + m_TileScrollShown);
@@ -1629,7 +1713,8 @@ void StoreApp::OnInput(const DekiInput::InputEvent& event)
 
     // A finger or the mouse, from screen pixels to the 320 x 240 layout.
     const Deki::Engine& engine = Deki::Engine::GetInstance();
-    const float scale = engine.GetScreenHeight() > 0 ? kHeight / static_cast<float>(engine.GetScreenHeight()) : 1.0f;
+    const float scale =
+        engine.GetScreenHeight() > 0 ? g_Layout.height / static_cast<float>(engine.GetScreenHeight()) : 1.0f;
     const float x = event.x * scale;
     const float y = event.y * scale;
     if (event.type == Type::MouseButtonDown || event.type == Type::TouchDown)
@@ -1644,7 +1729,8 @@ void StoreApp::OnInput(const DekiInput::InputEvent& event)
     else if ((event.type == Type::MouseMove || event.type == Type::TouchMove) && m_Pressed)
     {
         // The row of pictures scrolls sideways under a finger.
-        if (!m_Dragging && std::fabs(x - m_PressX) > 6.0f && m_PageId.empty() && m_PressY >= kTilesBottom - kBigH - 4)
+        if (!m_Dragging && std::fabs(x - m_PressX) > 6.0f && m_PageId.empty() &&
+            m_PressY >= g_Layout.tilesBottom - g_Layout.bigH - 4)
         {
             m_Dragging = true;
         }

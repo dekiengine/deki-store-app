@@ -50,19 +50,25 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
     {
         return nullptr;
     }
-    // Shrunk to cover the box, then cut to it about the middle.
-    const double scale = std::min(
-        1.0, std::max(static_cast<double>(style.width) / info.width, static_cast<double>(style.height) / info.height));
+    // Shrunk to cover the box at the screen's pixels, then cut to it about the
+    // middle. `density` is the screen pixels each of its pixels is drawn at,
+    // per layout pixel: the screen's scale for a picture big enough, less
+    // (down to 1) for a smaller one, which keeps its own size.
+    const double boxScale = std::max(1.0, static_cast<double>(style.scale));
+    const double cover = std::max(style.width * boxScale / info.width, style.height * boxScale / info.height);
+    const double scale = std::min(1.0, cover);
+    const double density = std::clamp(scale / cover * boxScale, 1.0, boxScale);
     const uint32_t readWidth = std::max<uint32_t>(1, static_cast<uint32_t>(std::ceil(info.width * scale)));
     const uint32_t readHeight = std::max<uint32_t>(1, static_cast<uint32_t>(std::ceil(info.height * scale)));
-    const uint32_t width = std::min<uint32_t>(readWidth, static_cast<uint32_t>(style.width));
-    const uint32_t height = std::min<uint32_t>(readHeight, static_cast<uint32_t>(style.height));
+    const uint32_t width = std::min<uint32_t>(readWidth, static_cast<uint32_t>(std::lround(style.width * density)));
+    const uint32_t height = std::min<uint32_t>(readHeight, static_cast<uint32_t>(std::lround(style.height * density)));
     const uint32_t left = (readWidth - width) / 2;
     const uint32_t top = (readHeight - height) / 2;
 
     std::unique_ptr<Deki2D::Sprite> sprite(new Deki2D::Sprite());
     sprite->width = static_cast<int32_t>(width);
     sprite->height = static_cast<int32_t>(height);
+    sprite->pixelsPerMeter *= static_cast<float>(density);
     sprite->format = Deki::Texture2D::TextureFormat::RGB565A8;
     sprite->hasTransparency = false;
     sprite->hasAlpha = true;
@@ -76,7 +82,7 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
         return nullptr;
     }
 
-    const float radius = static_cast<float>(style.radius);
+    const float radius = static_cast<float>(style.radius * density);
     uint64_t sum[3] = {};
     uint8_t* pixels = sprite->data;
     uint32_t gotWidth = 0;
@@ -118,7 +124,7 @@ Deki2D::Sprite* StyledSprite(const uint8_t* data, size_t size, const PictureStyl
 std::string KeyOf(const DekiStore::CatalogImage& image, const PictureStyle& style)
 {
     return image.sha256 + "@" + std::to_string(style.width) + "x" + std::to_string(style.height) + "r" +
-           std::to_string(style.radius);
+           std::to_string(style.radius) + "s" + std::to_string(style.scale);
 }
 
 }  // namespace

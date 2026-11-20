@@ -25,12 +25,15 @@ namespace Store
 {
 
 /// How a picture is shown: the box it fills (cut to it, keeping its shape)
-/// and the radius of its corners.
+/// and the radius of its corners, in layout pixels, and how many screen
+/// pixels show each of them. It is read at the screen's pixels, so a 2x
+/// screen gets a picture twice as sharp, not one scaled up.
 struct PictureStyle
 {
     int width = 0;
     int height = 0;
     int radius = 0;
+    float scale = 1;
 };
 
 class PictureCache
