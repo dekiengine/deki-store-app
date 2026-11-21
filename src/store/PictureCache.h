@@ -1,11 +1,14 @@
 #pragma once
 
-// The apps' pictures, fetched and read on a thread of their own and kept for
-// as long as the store runs. Each is checked against the size and SHA-256 the
+// The apps' pictures, fetched and read on a thread of their own, only when
+// the screen asks for them. Each is checked against the size and SHA-256 the
 // signed catalog gives it before it is read, so a host cannot send another
-// picture, and read at the size it is shown at.
+// picture, and read at the size it is shown at. What is on the screen is
+// fetched first, requests the screen has moved past are dropped, and the
+// pictures kept are held to a budget (PicturePlan.h).
 
 #include "../catalog/StoreCatalog.h"
+#include "PicturePlan.h"
 #include "StoreNet.h"
 
 #include <condition_variable>
@@ -39,15 +42,34 @@ struct PictureStyle
 class PictureCache
 {
 public:
-    PictureCache(IStoreNet& net, std::string host);
+    /// Keeps up to `keepBytes` of pictures (more while the screen shows them).
+    PictureCache(IStoreNet& net, std::string host, size_t keepBytes = kKeepBytes);
     ~PictureCache();
 
     PictureCache(const PictureCache&) = delete;
     PictureCache& operator=(const PictureCache&) = delete;
 
+    /// About 15 cards and their tiles at 640 x 480.
+    static constexpr size_t kKeepBytes = 4 * 1024 * 1024;
+
+    /// The files as downloaded, kept so a picture wanted in another size is
+    /// read again instead of downloaded again. Much smaller than the pictures
+    /// read from them.
+    static constexpr size_t kKeepFileBytes = 1024 * 1024;
+
+    /// Starts a frame. A picture is asked for with Get each frame it is
+    /// wanted; requests not asked for since the frame before are dropped.
+    void BeginFrame();
+
     /// `image` in `style`, or nullptr while it is on its way (or could not be
-    /// had). Asks for it the first time.
-    Deki2D::Sprite* Get(const DekiStore::CatalogImage& image, const PictureStyle& style);
+    /// had). Asks for it, as much as `need` says, while it is not here.
+    Deki2D::Sprite* Get(const DekiStore::CatalogImage& image, const PictureStyle& style,
+                        PictureNeed need = PictureNeed::Shown);
+
+    /// Ends a frame: `shown` are the pictures anything still holds, which are
+    /// kept; of the rest, the least lately used are let go (deleted) until
+    /// the budget is met. A sprite let go must not be held anywhere.
+    void EndFrame(const std::vector<const Deki2D::Sprite*>& shown);
 
     /// The picture's average colour, once it has been read in any style.
     bool Colour(const DekiStore::CatalogImage& image, uint8_t rgb[3]);
@@ -58,6 +80,19 @@ private:
         std::string key;
         DekiStore::CatalogImage image;
         PictureStyle style;
+        PictureRequest request;
+    };
+
+    struct Ready
+    {
+        Deki2D::Sprite* sprite = nullptr;  // nullptr: tried and failed
+        KeptPicture kept;
+    };
+
+    struct File
+    {
+        std::string bytes;  // checked against the catalog's SHA-256
+        KeptPicture kept;
     };
 
     struct Colour3
@@ -66,6 +101,7 @@ private:
     };
 
     void Run();
+    void KeepFile(const std::string& sha256, const std::string& bytes);
 
     IStoreNet& m_Net;
     std::string m_Host;
@@ -73,9 +109,12 @@ private:
     std::mutex m_Mutex;
     std::condition_variable m_Wake;
     bool m_Stop = false;
+    size_t m_KeepBytes;
+    uint64_t m_Frame = 1;
     std::vector<Wanted> m_Queue;
-    std::map<std::string, Deki2D::Sprite*> m_Ready;  // nullptr: tried and failed
-    std::map<std::string, Colour3> m_Colours;        // by the picture's SHA-256
+    std::map<std::string, Ready> m_Ready;
+    std::map<std::string, File> m_Files;       // by the picture's SHA-256
+    std::map<std::string, Colour3> m_Colours;  // by the picture's SHA-256
 };
 
 }  // namespace Store

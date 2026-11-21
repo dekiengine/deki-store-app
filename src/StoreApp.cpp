@@ -823,13 +823,25 @@ Store::AppRow StoreApp::PageRow() const
     return row;
 }
 
-Deki2D::Sprite* StoreApp::PictureFor(const Store::AppRow& row, const Store::PictureStyle& style)
+Deki2D::Sprite* StoreApp::PictureFor(const Store::AppRow& row, const Store::PictureStyle& style,
+                                     Store::PictureNeed need)
 {
     if (!row.app || row.app->screenshots.empty())
     {
         return nullptr;
     }
-    return m_Pictures->Get(row.app->screenshots.front(), style);
+    return m_Pictures->Get(row.app->screenshots.front(), style, need);
+}
+
+std::vector<const Deki2D::Sprite*> StoreApp::HeldPictures() const
+{
+    std::vector<const Deki2D::Sprite*> held = { m_HeroWas, m_HeroNow,
+                                                static_cast<const Deki2D::Sprite*>(m_PagePicture->sprite.ptr) };
+    for (const Tile& tile : m_Tiles)
+    {
+        held.push_back(static_cast<const Deki2D::Sprite*>(tile.picture->sprite.ptr));
+    }
+    return held;
 }
 
 void StoreApp::ShowGlow(Deki2D::GradientComponent* glow, const Store::AppRow* row, uint8_t shown[3])
@@ -879,7 +891,16 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
 {
     // A new picture fades in over the one before once it has come. An app
     // with no picture fades to the background.
-    Deki2D::Sprite* want = row ? PictureFor(*row, g_Layout.cardStyle) : nullptr;
+    Deki2D::Sprite* want = row ? PictureFor(*row, g_Layout.cardStyle, Store::PictureNeed::Now) : nullptr;
+    // The cards either side, ahead, so moving along shows them at once.
+    for (const int next : { m_Selected - 1, m_Selected + 1 })
+    {
+        if (row && next >= 0 && next < static_cast<int>(m_Rows.size()))
+        {
+            PictureFor(m_Rows[next], g_Layout.cardStyle, Store::PictureNeed::Ahead);
+            PictureFor(m_Rows[next], g_Layout.bigTileStyle, Store::PictureNeed::Ahead);  // one download for both
+        }
+    }
     const bool none = !row || !row->app || row->app->screenshots.empty();
     if (want != m_HeroNow && (want || none))
     {
@@ -925,6 +946,12 @@ void StoreApp::ShowTiles(float deltaMs)
         const float y = g_Layout.tilesBottom - h;
         if (x + w < 0 || x > g_Layout.width)
         {
+            // Two tiles' widths past an edge: fetched ahead, not shown.
+            const float ahead = 2 * (g_Layout.tileW + kTileGap);
+            if (x + w >= -ahead && x <= g_Layout.width + ahead)
+            {
+                PictureFor(m_Rows[i], g_Layout.tileStyle, Store::PictureNeed::Ahead);
+            }
             continue;
         }
         Tile& tile = m_Tiles[slot++];
@@ -960,6 +987,7 @@ void StoreApp::ShowTiles(float deltaMs)
         {
             m_Tiles[i].root->SetActive(false);
             m_Tiles[i].index = -1;
+            SetPicture(m_Tiles[i].picture, nullptr);
         }
     }
     SetShown(m_TileRing->GetOwner(), ring);
@@ -1195,7 +1223,7 @@ void StoreApp::ShowPage()
     m_PageChipText->SetColor(chip);
     m_PageChip->color = Mixed(chip, 0.2f);
     SetText(m_PageSummary, row.summary);
-    Deki2D::Sprite* picture = PictureFor(row, g_Layout.pageStyle);
+    Deki2D::Sprite* picture = PictureFor(row, g_Layout.pageStyle, Store::PictureNeed::Now);
     SetPicture(m_PagePicture, picture);
     m_PagePicture->GetOwner()->SetActive(picture != nullptr);
 
@@ -1341,6 +1369,7 @@ void StoreApp::Update()
     }
     const float deltaMs = Deki::Time::GetDeltaTimeF();
     ++m_Frame;
+    m_Pictures->BeginFrame();
     m_Model->Update();
     Repeat(deltaMs);
     m_Rows = VisibleRows();
@@ -1363,6 +1392,7 @@ void StoreApp::Update()
     if (!pageOn)
     {
         m_PageShown.clear();
+        SetPicture(m_PagePicture, nullptr);
     }
     m_Shelf->SetLocalPosition(-m_Slide * 0.3f * g_Layout.width / kPixelsPerMeter, 0);
     m_Page->SetLocalPosition((1.0f - m_Slide) * g_Layout.width / kPixelsPerMeter, 0);
@@ -1377,6 +1407,7 @@ void StoreApp::Update()
     {
         ShowPage();
     }
+    m_Pictures->EndFrame(HeldPictures());
 }
 
 // ---------------------------------------------------------------- doing

@@ -156,7 +156,10 @@ private:
 
     std::vector<Store::AppRow> VisibleRows() const;
     Store::AppRow PageRow() const;
-    Deki2D::Sprite* PictureFor(const Store::AppRow& row, const Store::PictureStyle& style);
+    Deki2D::Sprite* PictureFor(const Store::AppRow& row, const Store::PictureStyle& style,
+                               Store::PictureNeed need = Store::PictureNeed::Shown);
+    // The pictures the store's parts still hold, which the cache keeps.
+    std::vector<const Deki2D::Sprite*> HeldPictures() const;
 
     std::unique_ptr<Store::DekiHttpNet> m_Net;
     std::unique_ptr<Store::AnbernicInstall> m_Installer;

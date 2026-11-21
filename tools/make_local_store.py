@@ -4,26 +4,31 @@ is. It is signed with the throwaway test key (its seed is 7 and then zeros,
 known to anyone), so only a store app built with DEKI_STORE_TEST_KEYS takes
 it; a release never does.
 
-    python make_local_store.py <folder> [--sequence N] [--farm-version 2] [--pull]
+    python make_local_store.py <folder> [--sequence N] [--farm-zip <file>] [--farm-version 2]
+                               [--placeholders] [--pull] [--long-names]
     python -m http.server 8000 --directory <folder>/files
 
 Each run makes the catalog again with the next sequence (or --sequence).
 The apps, for an Anbernic RG40XX H:
 
 - Tiny Farm, a game, version 1 (or 2 with --farm-version 2, an update)
-- Meadow Run, a game; Home Panel, Widgets and Notes, apps
 - Left Out, which its developer leaves out for the RG40XX H: not shown there
 - Radio Chat, which needs LoRa, which the RG40XX H does not have: not shown
-- Old Game, pulled from the store with --pull: removed from devices
 
 `--farm-zip <file>` puts a real Tiny Farm zip (from an Anbernic build) in
 place of the made-up one, to install a game that runs.
 
+`--placeholders` adds apps that install but do not run (their game is a
+made-up file), to try installing, updating and removing several apps: Meadow
+Run, Home Panel, Widgets, Notes, and Old Game, pulled from the store with
+--pull and so removed from devices.
+
 `--pictures <folder>` takes each app's picture from <folder>/<app id>.png
 when there is one; the others get a plain gradient.
 
-`--long-names` adds three apps whose names are long: one that takes two
-lines, one too long for two, and one word wider than a line.
+`--long-names` adds three apps whose names are long, to try the layout: one
+that takes two lines, one too long for two, and one word wider than a line.
+They do not run either, and say so.
 """
 import argparse
 import hashlib
@@ -92,6 +97,7 @@ def main():
     parser.add_argument('--signer', default=os.path.join(HERE, 'build', 'store-sign'))
     parser.add_argument('--pictures', help='a folder of <app id>.png pictures to use instead of plain gradients')
     parser.add_argument('--long-names', action='store_true', help='add apps with long names, to see them cut')
+    parser.add_argument('--placeholders', action='store_true', help='add apps that install but do not run')
     args = parser.parse_args()
 
     root = os.path.abspath(args.folder)
@@ -100,22 +106,26 @@ def main():
 
     apps = [
         ('com.example.tinyfarm', 'Tiny Farm', 'game', 'Grow a farm, sell at the barn.', args.farm_version, (), ''),
-        ('com.example.meadowrun', 'Meadow Run', 'game', 'Run, jump and pick up coins.', 1, (), ''),
-        ('com.example.homepanel', 'Home Panel', 'app', 'Lights, heating and energy for each room.', 1, (), ''),
-        ('com.example.widgets', 'Widgets', 'app', 'Buttons, sliders, pickers and a chart.', 1, (), ''),
-        ('com.example.notes', 'Notes', 'app', 'Write things down.', 1, (), ''),
         ('com.example.leftout', 'Left Out', 'game', 'Its developer leaves the RG40XX H out.', 1, (), TARGET),
         ('com.example.radiochat', 'Radio Chat', 'app', 'Talks over LoRa.', 1, ('lora',), ''),
     ]
-    if not args.pull:
-        apps.append(('com.example.oldgame', 'Old Game', 'game', 'Pulled with --pull.', 1, (), ''))
+    if args.placeholders:
+        apps += [
+            ('com.example.meadowrun', 'Meadow Run', 'game', 'A placeholder: installs, does not run.', 1, (), ''),
+            ('com.example.homepanel', 'Home Panel', 'app', 'A placeholder: installs, does not run.', 1, (), ''),
+            ('com.example.widgets', 'Widgets', 'app', 'A placeholder: installs, does not run.', 1, (), ''),
+            ('com.example.notes', 'Notes', 'app', 'A placeholder: installs, does not run.', 1, (), ''),
+        ]
+        if not args.pull:
+            apps.append(('com.example.oldgame', 'Old Game', 'game', 'Pulled with --pull.', 1, (), ''))
     if args.long_names:
         apps += [
             ('com.example.longwords', 'The Long Road to the Little Farm Over the Hills', 'game',
-             'A name too long for two lines.', 1, (), ''),
-            ('com.example.twolines', 'Pixel Kingdom Builder', 'game', 'A name that takes two lines.', 1, (), ''),
-            ('com.example.oneword', 'Supercalifragilisticexpialidocious', 'app', 'One word wider than the line.', 1,
-             (), ''),
+             'A name too long for two lines. A layout test; it does not run.', 1, (), ''),
+            ('com.example.twolines', 'Pixel Kingdom Builder', 'game',
+             'A name that takes two lines. A layout test; it does not run.', 1, (), ''),
+            ('com.example.oneword', 'Supercalifragilisticexpialidocious', 'app',
+             'One word wider than the line. A layout test; it does not run.', 1, (), ''),
         ]
 
     colours = [((200, 140, 40), (60, 30, 10)), ((60, 160, 90), (10, 40, 20)), ((150, 60, 160), (30, 10, 40)),

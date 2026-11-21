@@ -57,9 +57,11 @@ target_link_libraries(store-tests PRIVATE store-signing GTest::gtest_main)
 add_executable(store-app-tests
     ${STORE_APP_DIR}/tests/StoreAppTests.cpp
     ${STORE_APP_DIR}/tests/StoreLayoutTests.cpp
+    ${STORE_APP_DIR}/tests/PicturePlanTests.cpp
     ${STORE_APP_DIR}/src/store/AnbernicInstall.cpp
     ${STORE_APP_DIR}/src/store/CatalogCache.cpp
     ${STORE_APP_DIR}/src/store/Installed.cpp
+    ${STORE_APP_DIR}/src/store/PicturePlan.cpp
     ${STORE_APP_DIR}/src/store/StoreDevice.cpp
     ${STORE_APP_DIR}/src/store/StoreFiles.cpp
     ${STORE_APP_DIR}/src/store/StoreJobs.cpp
