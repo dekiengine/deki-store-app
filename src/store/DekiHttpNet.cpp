@@ -4,7 +4,7 @@
 
 #ifdef _WIN32
 #include "WinHttpClient.h"
-#else
+#elif !defined(ESP_PLATFORM)
 #include "CurlHttpClient.h"
 #endif
 
@@ -13,19 +13,22 @@ namespace Store
 
 DekiHttpNet::DekiHttpNet()
 {
-    // In the editor, deki-http's automatic setup registered a client; a built
-    // game has one only if its boot scene sets one up, so the store brings
-    // the platform's own. (A Tactility build needs its own client still.)
+    // In the editor, deki-http's automatic setup registered a client, and on
+    // Tactility the platform's package did; a built game elsewhere has one
+    // only if its boot scene sets one up, so the store brings the system's.
     if (DekiHttp::GetCurrent())
     {
         return;
     }
 #ifdef _WIN32
     m_Own = std::make_unique<DekiHttp::WinHttpClient>();
-#else
+#elif !defined(ESP_PLATFORM)
     m_Own = std::make_unique<DekiHttp::CurlHttpClient>();
 #endif
-    DekiHttp::SetCurrent(m_Own.get());
+    if (m_Own)
+    {
+        DekiHttp::SetCurrent(m_Own.get());
+    }
 }
 
 DekiHttpNet::~DekiHttpNet()
@@ -41,9 +44,9 @@ NetResponse DekiHttpNet::Get(const std::string& url, size_t maxBytes)
     DekiHttp::IDekiHttpClient::Response response = DekiHttp::Get(url, {}, 15000);
     if (response.body.size() > maxBytes)
     {
-        return {};
+        return { -1, {}, "the answer was too large" };
     }
-    return { response.status, std::move(response.body) };
+    return { response.status, std::move(response.body), std::move(response.error) };
 }
 
 int DekiHttpNet::Download(const std::string& url, const std::string& path, uint64_t maxBytes,

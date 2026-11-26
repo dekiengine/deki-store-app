@@ -1,0 +1,40 @@
+{
+  "bootScene": "platforms/anbernic_rg40xx_h/boot.scene",
+  "colorFormat": "ARGB8888",
+  "cxxFlags": [
+    "-O3"
+  ],
+  "defines": [
+    "DEKI_STORE_TEST_KEYS"
+  ],
+  "displayName": "Anbernic RG40XX H (test store)",
+  "externalMemorySize": 536870912,
+  "family": "linux-arm64",
+  "framework": "anbernic",
+  "frameworkOptions": {
+    "cpuFlags": "-mcpu=cortex-a53",
+    "sshCard": "/mnt/mmc",
+    "sshHost": "192.0.2.10",
+    "sshUser": "root",
+    "static": true,
+    "storeTarget": "anbernic-rg40xxh",
+    "toolchainPrefix": "aarch64-none-linux-gnu-"
+  },
+  "id": "anbernic_rg40xx_h_test",
+  "linkFlags": [
+    "-s"
+  ],
+  "provides": [
+    "hosted",
+    "posix-process",
+    "filesystem",
+    "threads",
+    "anbernic"
+  ],
+  "requiresPackages": [
+    "deki-anbernic-boards"
+  ],
+  "screenDiagonalInches": 4.0,
+  "screenHeight": 480,
+  "screenWidth": 640
+}

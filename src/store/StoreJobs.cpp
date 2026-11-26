@@ -2,11 +2,6 @@
 
 #include "StoreFiles.h"
 
-#include <filesystem>
-#include <system_error>
-
-namespace fs = std::filesystem;
-
 namespace Store
 {
 
@@ -101,8 +96,7 @@ bool StoreJobs::StartInstall(const std::string& host, const DekiStore::CatalogAp
             JobResult result;
             result.kind = kind;
             result.appId = app.id;
-            std::error_code ec;
-            fs::create_directories(PathOf(m_Downloads), ec);
+            MakeFolders(m_Downloads);
             const std::string path = m_Downloads + "/" + app.id + "-" + std::to_string(app.versionCode) + ".download";
 
             const int status = m_Net.Download(
@@ -116,7 +110,7 @@ bool StoreJobs::StartInstall(const std::string& host, const DekiStore::CatalogAp
                 &m_Cancel);
             if (m_Cancel)
             {
-                fs::remove(PathOf(path), ec);
+                RemoveFile(path);
                 result.cancelled = true;
                 result.why = "stopped";
                 Finish(result);
@@ -124,7 +118,7 @@ bool StoreJobs::StartInstall(const std::string& host, const DekiStore::CatalogAp
             }
             if (status < 200 || status > 299)
             {
-                fs::remove(PathOf(path), ec);
+                RemoveFile(path);
                 result.why = status < 0 ? "the download did not finish" : "the store does not have the file";
                 Finish(result);
                 return;
@@ -135,7 +129,7 @@ bool StoreJobs::StartInstall(const std::string& host, const DekiStore::CatalogAp
             uint64_t size = 0;
             if (!HashFile(path, sha256, size) || size != file.sizeBytes || sha256 != file.sha256)
             {
-                fs::remove(PathOf(path), ec);
+                RemoveFile(path);
                 result.why = "the file is not the one the store signed, so it was not installed";
                 Finish(result);
                 return;
@@ -144,7 +138,7 @@ bool StoreJobs::StartInstall(const std::string& host, const DekiStore::CatalogAp
             SetStage(JobStage::Installing);
             std::string place;
             const bool installed = m_Installer.Install(path, app, hasBefore ? &previous : nullptr, place, result.why);
-            fs::remove(PathOf(path), ec);
+            RemoveFile(path);
             if (installed)
             {
                 result.ok = true;

@@ -1,5 +1,5 @@
 {
-  "activePlatformId": "native_simulator",
+  "activePlatformId": "anbernic_rg40xx_h_test",
   "engine": "deki",
   "engineVersion": "0.40.1",
   "forceIncludeGuids": [],

@@ -1,5 +1,8 @@
 #include "StoredZip.h"
 
+// Not on Tactility, whose apps are installed by the system (TactilityInstall).
+#ifndef ESP_PLATFORM
+
 #include "StoreFiles.h"
 
 #include <algorithm>
@@ -347,3 +350,5 @@ bool StoredZip::ExtractAll(const std::string& folder, std::string& why) const
 }
 
 }  // namespace Store
+
+#endif  // ESP_PLATFORM

@@ -26,6 +26,11 @@ Run, Home Panel, Widgets, Notes, and Old Game, pulled from the store with
 `--pictures <folder>` takes each app's picture from <folder>/<app id>.png
 when there is one; the others get a plain gradient.
 
+`--tactility-app <file>` adds a Tactility app (a .app from a Tactility
+build) for the T-Deck, under the id and name in its manifest. When that id is
+one of the apps above (com.example.tinyfarm for Tiny Farm), its file joins
+that app's, so the same app installs on both.
+
 `--long-names` adds three apps whose names are long, to try the layout: one
 that takes two lines, one too long for two, and one word wider than a line.
 They do not run either, and say so.
@@ -35,6 +40,7 @@ import hashlib
 import json
 import os
 import struct
+import tarfile
 import subprocess
 import sys
 import zipfile
@@ -42,6 +48,7 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TARGET = 'anbernic-rg40xxh'
+TACTILITY_TARGET = 'tactility-esp32s3'
 TEST_SEED_HEX = '07' + '00' * 31
 
 
@@ -81,6 +88,42 @@ def app_zip(path, app_id, name, version, version_code, needs=()):
             z.writestr(info, data)
 
 
+def tactility_manifest(path):
+    """The manifest.properties at the root of a Tactility .app (a tar)."""
+    with tarfile.open(path) as tar:
+        for member in tar.getmembers():
+            if member.name.lstrip('./') == 'manifest.properties' and member.isfile():
+                text = tar.extractfile(member).read().decode('utf-8')
+                return dict(line.split('=', 1) for line in text.splitlines() if '=' in line)
+    raise SystemExit(f'{path}: no manifest.properties at its root')
+
+
+def tactility_app(files_root, source, colour, known_ids):
+    """A catalog entry for a Tactility app, its file copied into the store.
+    An app already in `known_ids` keeps its picture."""
+    manifest = tactility_manifest(source)
+    app_id = manifest['id']
+    code = int(manifest.get('version.code', '1'))
+    folder = os.path.join(files_root, 'apps', app_id, str(code))
+    os.makedirs(folder, exist_ok=True)
+    rel = f'apps/{app_id}/{code}/{TACTILITY_TARGET}.app'
+    with open(source, 'rb') as src, open(os.path.join(files_root, rel), 'wb') as dst:
+        dst.write(src.read())
+    if app_id not in known_ids:
+        with open(os.path.join(folder, 'shot-1.png'), 'wb') as f:
+            f.write(png(320, 240, colour[0], colour[1]))
+    size, sha = describe(files_root, rel)
+    shot = f'apps/{app_id}/{code}/shot-1.png'
+    shot_size, shot_sha = describe(files_root, shot)
+    return {
+        'id': app_id, 'name': manifest.get('app.0.name', app_id), 'developer': 'Deki test',
+        'summary': 'A Tactility app built with Deki.', 'version': manifest.get('version.name', '1.0.0'),
+        'versionCode': code, 'category': 'app',
+        'screenshots': [{'path': shot, 'width': 320, 'height': 240, 'sizeBytes': shot_size, 'sha256': shot_sha}],
+        'files': [{'target': TACTILITY_TARGET, 'path': rel, 'sizeBytes': size, 'sha256': sha, 'minScreen': '320x240'}],
+    }
+
+
 def describe(files_root, path):
     with open(os.path.join(files_root, path), 'rb') as f:
         data = f.read()
@@ -98,6 +141,7 @@ def main():
     parser.add_argument('--pictures', help='a folder of <app id>.png pictures to use instead of plain gradients')
     parser.add_argument('--long-names', action='store_true', help='add apps with long names, to see them cut')
     parser.add_argument('--placeholders', action='store_true', help='add apps that install but do not run')
+    parser.add_argument('--tactility-app', help='a .app from a Tactility build, for the T-Deck')
     args = parser.parse_args()
 
     root = os.path.abspath(args.folder)
@@ -167,6 +211,19 @@ def main():
             'screenshots': [{'path': shot, 'width': width, 'height': height,'sizeBytes': shot_size, 'sha256': shot_sha}],
             'files': [entry],
         })
+
+    if args.tactility_app:
+        app = tactility_app(files_root, args.tactility_app, colours[len(catalog_apps) % len(colours)],
+                            {a['id'] for a in catalog_apps})
+        # The same app built for Tactility: its file joins the app's other one.
+        same = next((a for a in catalog_apps if a['id'] == app['id']), None)
+        if same:
+            if same['versionCode'] != app['versionCode']:
+                raise SystemExit(f"{args.tactility_app}: version {app['versionCode']}, the store has "
+                                 f"{same['versionCode']} for {app['id']}")
+            same['files'].append(app['files'][0])
+        else:
+            catalog_apps.append(app)
 
     catalog_path = os.path.join(files_root, 'catalog.json')
     previous = 0

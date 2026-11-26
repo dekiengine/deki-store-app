@@ -1,5 +1,8 @@
 #include "AnbernicInstall.h"
 
+// Not on Tactility, whose apps are installed by the system (TactilityInstall).
+#ifndef ESP_PLATFORM
+
 #include "../catalog/CatalogJson.h"
 #include "StoreFiles.h"
 #include "StoredZip.h"
@@ -272,3 +275,5 @@ bool AnbernicInstall::IsThere(const InstalledApp& app) const
 }
 
 }  // namespace Store
+
+#endif  // ESP_PLATFORM

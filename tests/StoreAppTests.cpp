@@ -642,6 +642,6 @@ TEST(StoreModel, OfflineTheStoreShowsWhatItKept)
     StoreModel model(Config(root.Path("data")), net, install);
     model.Start();
     ASSERT_TRUE(Pump(model, [&] { return !model.Refreshing() && !model.Message().empty(); }));
-    EXPECT_EQ(model.Message(), "Offline: showing the store as it was last time.");
+    EXPECT_EQ(model.Message(), "Offline, showing the store as it was last time: the store could not be reached.");
     EXPECT_EQ(model.Rows().size(), 1u);
 }

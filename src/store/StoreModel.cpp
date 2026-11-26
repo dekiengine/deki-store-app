@@ -77,7 +77,8 @@ void StoreModel::Update()
         m_FetchedSignature = NetResponse{};
         if (result == RefreshResult::Offline)
         {
-            m_Message = HasCatalog() ? "Offline: showing the store as it was last time." : "Offline: " + why + ".";
+            m_Message =
+                HasCatalog() ? "Offline, showing the store as it was last time: " + why + "." : "Offline: " + why + ".";
         }
         else if (result == RefreshResult::Refused)
         {

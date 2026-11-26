@@ -58,6 +58,7 @@ add_executable(store-app-tests
     ${STORE_APP_DIR}/tests/StoreAppTests.cpp
     ${STORE_APP_DIR}/tests/StoreLayoutTests.cpp
     ${STORE_APP_DIR}/tests/PicturePlanTests.cpp
+    ${STORE_APP_DIR}/tests/TactilityInstallTests.cpp
     ${STORE_APP_DIR}/src/store/AnbernicInstall.cpp
     ${STORE_APP_DIR}/src/store/CatalogCache.cpp
     ${STORE_APP_DIR}/src/store/Installed.cpp
@@ -68,6 +69,7 @@ add_executable(store-app-tests
     ${STORE_APP_DIR}/src/store/StoreKeys.cpp
     ${STORE_APP_DIR}/src/store/StoreLayout.cpp
     ${STORE_APP_DIR}/src/store/StoreModel.cpp
+    ${STORE_APP_DIR}/src/store/TactilityInstall.cpp
     ${STORE_APP_DIR}/src/store/StoredZip.cpp)
 target_compile_definitions(store-app-tests PRIVATE DEKI_STORE_TEST_KEYS)
 target_link_libraries(store-app-tests PRIVATE store-catalog GTest::gtest_main)

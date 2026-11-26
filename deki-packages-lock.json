@@ -80,6 +80,18 @@
       ],
       "source": "custom",
       "url": "https://github.com/dekiengine/deki-sdl3-integration"
+    },
+    "deki-tactility-integration": {
+      "description": "Runs a Deki game as a Tactility app. Builds and installs a device app or into the Tactility simulator. Experimental",
+      "displayName": "Tactility Integration",
+      "installedVersion": "branch:0.41",
+      "name": "deki-tactility-integration",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-input"
+      ],
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-tactility-integration"
     }
   }
 }

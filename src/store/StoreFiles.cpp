@@ -2,67 +2,172 @@
 
 #include "../catalog/Hash.h"
 
-#include <fstream>
-#include <system_error>
+#include <cstdio>
 #include <vector>
 
-namespace fs = std::filesystem;
+#ifdef _WIN32
+#include <fstream>
+#include <system_error>
+#else
+#include <cerrno>
+#include <sys/stat.h>
+#endif
 
 namespace Store
 {
 
-fs::path PathOf(const std::string& utf8)
+#ifndef ESP_PLATFORM
+
+std::filesystem::path PathOf(const std::string& utf8)
 {
-    return fs::path(std::u8string(utf8.begin(), utf8.end()));
+    return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
 }
 
-std::string TextOf(const fs::path& path)
+std::string TextOf(const std::filesystem::path& path)
 {
     const std::u8string text = path.generic_u8string();
     return std::string(text.begin(), text.end());
 }
 
+#endif
+
+#ifdef _WIN32
+
+namespace fs = std::filesystem;
+
+namespace
+{
+
+// The file opened for reading or writing, as the C library's FILE.
+FILE* Open(const std::string& path, bool write)
+{
+    return _wfopen(PathOf(path).c_str(), write ? L"wb" : L"rb");
+}
+
+bool Rename(const std::string& from, const std::string& to)
+{
+    std::error_code ec;
+    fs::rename(PathOf(from), PathOf(to), ec);
+    return !ec;
+}
+
+}  // namespace
+
+bool MakeFolders(const std::string& path)
+{
+    std::error_code ec;
+    fs::create_directories(PathOf(path), ec);
+    return fs::is_directory(PathOf(path), ec);
+}
+
+void RemoveFile(const std::string& path)
+{
+    std::error_code ec;
+    fs::remove(PathOf(path), ec);
+}
+
+bool Exists(const std::string& path)
+{
+    std::error_code ec;
+    return fs::exists(PathOf(path), ec);
+}
+
+#else
+
+namespace
+{
+
+FILE* Open(const std::string& path, bool write)
+{
+    return std::fopen(path.c_str(), write ? "wb" : "rb");
+}
+
+bool Rename(const std::string& from, const std::string& to)
+{
+    if (std::rename(from.c_str(), to.c_str()) == 0)
+    {
+        return true;
+    }
+    // Some file systems (FAT on a device's card) do not rename onto a file
+    // that is there: the old one goes only once the new one is whole.
+    std::remove(to.c_str());
+    return std::rename(from.c_str(), to.c_str()) == 0;
+}
+
+}  // namespace
+
+bool MakeFolders(const std::string& path)
+{
+    std::string sofar;
+    size_t at = 0;
+    while (at <= path.size())
+    {
+        size_t slash = path.find('/', at);
+        if (slash == std::string::npos)
+        {
+            slash = path.size();
+        }
+        sofar = path.substr(0, slash);
+        if (!sofar.empty())
+        {
+            mkdir(sofar.c_str(), 0777);  // already there is fine
+        }
+        at = slash + 1;
+    }
+    struct stat info{};
+    return stat(path.c_str(), &info) == 0 && S_ISDIR(info.st_mode);
+}
+
+void RemoveFile(const std::string& path)
+{
+    std::remove(path.c_str());
+}
+
+bool Exists(const std::string& path)
+{
+    struct stat info{};
+    return stat(path.c_str(), &info) == 0;
+}
+
+#endif
+
 bool ReadFile(const std::string& path, size_t maxBytes, std::string& out)
 {
-    std::ifstream in(PathOf(path), std::ios::binary);
-    if (!in)
+    FILE* file = Open(path, false);
+    if (!file)
     {
         return false;
     }
     out.clear();
-    char buffer[16 * 1024];
-    while (in)
+    std::vector<char> buffer(16 * 1024);
+    size_t got = 0;
+    bool ok = true;
+    while ((got = std::fread(buffer.data(), 1, buffer.size(), file)) > 0)
     {
-        in.read(buffer, sizeof(buffer));
-        out.append(buffer, static_cast<size_t>(in.gcount()));
+        out.append(buffer.data(), got);
         if (out.size() > maxBytes)
         {
-            return false;
+            ok = false;
+            break;
         }
     }
-    return !in.bad();
+    ok = ok && !std::ferror(file);
+    std::fclose(file);
+    return ok;
 }
 
 bool WriteFileWhole(const std::string& path, const std::string& data)
 {
-    const fs::path target = PathOf(path);
-    fs::path part = target;
-    part += ".new";
+    const std::string part = path + ".new";
+    FILE* file = Open(part, true);
+    if (!file)
     {
-        std::ofstream out(part, std::ios::binary | std::ios::trunc);
-        out.write(data.data(), static_cast<std::streamsize>(data.size()));
-        if (!out.flush())
-        {
-            std::error_code ec;
-            fs::remove(part, ec);
-            return false;
-        }
+        return false;
     }
-    std::error_code ec;
-    fs::rename(part, target, ec);
-    if (ec)
+    const bool written = std::fwrite(data.data(), 1, data.size(), file) == data.size();
+    if (std::fclose(file) != 0 || !written || !Rename(part, path))
     {
-        fs::remove(part, ec);
+        RemoveFile(part);
         return false;
     }
     return true;
@@ -70,22 +175,23 @@ bool WriteFileWhole(const std::string& path, const std::string& data)
 
 bool HashFile(const std::string& path, std::string& sha256, uint64_t& size)
 {
-    std::ifstream in(PathOf(path), std::ios::binary);
-    if (!in)
+    FILE* file = Open(path, false);
+    if (!file)
     {
         return false;
     }
     DekiStore::Sha256 hash;
-    std::vector<char> buffer(64 * 1024);
+    std::vector<uint8_t> buffer(16 * 1024);
     size = 0;
-    while (in)
+    size_t got = 0;
+    while ((got = std::fread(buffer.data(), 1, buffer.size(), file)) > 0)
     {
-        in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-        const size_t n = static_cast<size_t>(in.gcount());
-        hash.Update(reinterpret_cast<const uint8_t*>(buffer.data()), n);
-        size += n;
+        hash.Update(buffer.data(), got);
+        size += got;
     }
-    if (in.bad())
+    const bool ok = !std::ferror(file);
+    std::fclose(file);
+    if (!ok)
     {
         return false;
     }

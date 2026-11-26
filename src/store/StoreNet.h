@@ -15,6 +15,7 @@ struct NetResponse
 {
     int status = -1;  // the HTTP status, or -1 when nothing came
     std::string body;
+    std::string error;  // why nothing came, when the system says
 };
 
 class IStoreNet

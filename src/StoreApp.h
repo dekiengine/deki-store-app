@@ -11,7 +11,6 @@
 #include "TextComponent.h"
 #include "TextareaComponent.h"
 
-#include "store/AnbernicInstall.h"
 #include "store/DekiHttpNet.h"
 #include "store/PictureCache.h"
 #include "store/StoreModel.h"
@@ -124,6 +123,10 @@ private:
     void ShowHeader(float deltaMs);
     void ShowShelf(float deltaMs);
     void ShowHero(const Store::AppRow* row, float deltaMs);
+    /// A picture's frame: pulsing softly while the picture is on its way.
+    void ShowWaiting(Deki2D::ShapeComponent* frame, bool waiting) const;
+    float m_PulseMs = 0;  // where the pulse is, in its cycle
+    uint32_t m_Fps = 0;   // the frame rate asked for, lower while something downloads
     void ShowName(const std::string& name);
     void ShowTiles(float deltaMs);
     void ShowHints();
@@ -149,6 +152,8 @@ private:
     void Select(int index);
     void Open(int index);
     void Back();
+    /// Closes the store, unless an install or a removal is under way.
+    void Leave();
     void Press(int button);
     void StartTyping();
     void StopTyping();
@@ -162,7 +167,7 @@ private:
     std::vector<const Deki2D::Sprite*> HeldPictures() const;
 
     std::unique_ptr<Store::DekiHttpNet> m_Net;
-    std::unique_ptr<Store::AnbernicInstall> m_Installer;
+    std::unique_ptr<Store::IStoreInstaller> m_Installer;
     std::unique_ptr<Store::StoreModel> m_Model;
     std::unique_ptr<Store::PictureCache> m_Pictures;
     size_t m_InputCallback = 0;
@@ -182,7 +187,8 @@ private:
     Deki2D::SpriteComponent* m_Heroes[2] = {};  // the one before, the one now
     Deki2D::Sprite* m_HeroWas = nullptr;
     Deki2D::Sprite* m_HeroNow = nullptr;
-    float m_HeroFade = 1;  // 0 the one before, 1 the one now
+    float m_HeroFade = 1;                           // 0 the one before, 1 the one now
+    Deki2D::ShapeComponent* m_CardFrame = nullptr;  // under the card, pulsing while its picture comes
     Deki::Object* m_Info = nullptr;
     Deki2D::TextComponent* m_Kind = nullptr;
     Deki2D::TextComponent* m_Name = nullptr;
@@ -199,6 +205,8 @@ private:
     Deki::Object* m_Hints = nullptr;  // the buttons' names along the foot
     Deki::Object* m_TabsHint = nullptr;
     Deki::Object* m_ClearHint = nullptr;
+    Deki::Object* m_LeaveHint = nullptr;
+    Deki::Object* m_Close = nullptr;  // the button at the top right that closes the store
 
     // The search. Its box sits small at the top right; while typing or
     // showing what was found it takes the whole top bar, and the keyboard
@@ -243,6 +251,7 @@ private:
     int m_PageButton = 0;
     bool m_ConfirmRemove = false;
     bool m_UsedPointer = false;  // the last thing used was a finger or a mouse, not buttons
+    bool m_HasButtons = false;   // the device has a handheld's buttons, whose names the foot shows
 
     // A finger or a mouse on the screen.
     bool m_Pressed = false;

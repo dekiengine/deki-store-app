@@ -8,19 +8,34 @@
 #include "deki-rendering/CameraComponent.h"
 
 #include "store/StoreFiles.h"
+#include "store/TactilityInstall.h"
 #include "store/StoreLayout.h"
 #include "store/StoreKeys.h"
 
 #include <deki/LogSystem.h>
+#include <deki/ProjectSettings.h>
 #include <deki/Time.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <filesystem>
 #include <map>
-#include <system_error>
 #include <utility>
+
+#if defined(DEKI_TACTILITY_TARGET) && defined(ESP_PLATFORM) && !defined(DEKI_EDITOR)
+#define DEKI_STORE_ON_TACTILITY 1
+extern "C"
+{
+#include <app/paths.h>
+}
+#else
+#include "store/AnbernicInstall.h"
+#endif
+
+#ifdef DEKI_EDITOR
+#include <filesystem>
+#include <system_error>
+#endif
 
 namespace
 {
@@ -51,6 +66,16 @@ constexpr float kSummaryY = kNameY + kNameLineH + 2;
 constexpr float kSearchY = 6.0f;
 constexpr float kSearchH = 20.0f;
 constexpr float kSearchSmallW = 92.0f;
+
+// Closing the store: a round button at the very top right, the search box
+// left of it, and B on the shelf. A handheld or a Tactility device has no
+// other way back. Not in the editor, whose play mode is stopped there.
+constexpr float kCloseW = kSearchH;
+#ifdef DEKI_EDITOR
+constexpr bool kCanLeave = false;
+#else
+constexpr bool kCanLeave = true;
+#endif
 constexpr float kKeysW = 300.0f;
 constexpr float kKeysH = 86.0f;
 
@@ -65,6 +90,12 @@ constexpr float kToastMs = 4000.0f;  // how long a message stays
 
 Store::Layout g_Layout;
 
+// The right edge of the small search box: left of the close button.
+float SearchRight()
+{
+    return g_Layout.width - kMargin - (kCanLeave ? kCloseW + 6 : 0);
+}
+
 const Deki::Color kBg(9, 10, 15);
 const Deki::Color kText(246, 247, 250);
 const Deki::Color kSoft(190, 196, 210);
@@ -78,6 +109,14 @@ const Deki::Color kButton(40, 44, 58);
 const Deki::Color kLight(240, 242, 248);
 const Deki::Color kInk(12, 14, 20);
 const Deki::Color kWait(24, 28, 40);
+const Deki::Color kWaitGlow(44, 50, 70);  // a frame waiting for its picture pulses up to this
+constexpr float kPulseMs = 1400.0f;
+
+// The frame rate while something downloads, installs or a picture is made,
+// lower than the project's: the loop sleeps the rest of each frame, and on
+// Tactility the download and the install run on tasks of low priority that
+// get only the time the loop leaves (measured: 65 KB/s while it drew at 60).
+constexpr uint32_t kBusyFps = 12;
 const Deki::Color kToast(38, 45, 72);
 const Deki::Color kControl(26, 29, 40);  // the search box
 const Deki::Color kPanel(17, 19, 27);    // under the keyboard
@@ -89,7 +128,11 @@ const char* const kTabNames[4] = { "All", "Games", "Apps", "Installed" };
 
 // The device this build is for. A computer build is an RG40XX H.
 #ifndef DEKI_STORE_DEVICE
+#if DEKI_STORE_ON_TACTILITY
+#define DEKI_STORE_DEVICE "lilygo-t-deck-plus"  // the Tactility device tried so far; the list in StoreDevice.cpp
+#else
 #define DEKI_STORE_DEVICE "anbernic-rg40xxh"
+#endif
 #endif
 
 // Each group's own place on the screen, in pixels: its children are laid out
@@ -218,7 +261,7 @@ std::string SizeText(uint32_t bytes)
     }
     else
     {
-        std::snprintf(text, sizeof(text), "%u KB", (bytes + 1023) / 1024);
+        std::snprintf(text, sizeof(text), "%u KB", static_cast<unsigned>((bytes + 1023) / 1024));
     }
     return text;
 }
@@ -260,16 +303,37 @@ Places PlacesForThisBuild()
     places.data = temp + "/store-data";
     places.apps = temp + "/test-card/Roms/APPS";
     places.host = "http://127.0.0.1:8000";
+#elif DEKI_STORE_ON_TACTILITY
+    // Its own folder for what it keeps; the system installs the apps.
+    char folder[256] = {};
+    if (app_paths_get_user_data_directory(DEKI_TACTILITY_APP_ID, folder, sizeof(folder)) == ERROR_NONE)
+    {
+        places.data = folder;
+    }
+    places.host = "https://store.dekiengine.com";
 #else
     places.data = "store-data";
     places.apps = "..";
     places.host = "https://store.dekiengine.com";
 #endif
-    // A file beside the store can point it at another host: a store served
-    // from a computer, to try things. The catalog is signed, so a host can
-    // only fail to serve; it cannot make the store install anything else.
+#if defined(DEKI_STORE_TEST_KEYS) && defined(DEKI_STORE_TEST_HOST_IP)
+    // A test build made for a store served from a computer: its address in
+    // the platform's defines (only the IP, as a define cannot hold "//").
+#define DEKI_STORE_TEXT_OF(x) #x
+#define DEKI_STORE_TEXT(x) DEKI_STORE_TEXT_OF(x)
+    places.host = "http://" DEKI_STORE_TEXT(DEKI_STORE_TEST_HOST_IP) ":8000";
+#endif
+    // A file beside the store (on Tactility, in its folder) can point it at
+    // another host: a store served from a computer, to try things. The
+    // catalog is signed, so a host can only fail to serve; it cannot make the
+    // store install anything else.
     std::string host;
-    if (Store::ReadFile("store-host.txt", 256, host))
+#if DEKI_STORE_ON_TACTILITY
+    const std::string hostFile = places.data + "/store-host.txt";
+#else
+    const std::string hostFile = "store-host.txt";
+#endif
+    if (Store::ReadFile(hostFile, 256, host))
     {
         while (!host.empty() &&
                (host.back() == '\n' || host.back() == '\r' || host.back() == ' ' || host.back() == '/'))
@@ -464,6 +528,15 @@ void StoreApp::BuildHeader()
         m_TabTexts[i]->SetText(kTabNames[i]);
     }
     m_TabBar = MakeShape(m_Shelf, kTabX[0] + (kTabW[0] - kBarW) / 2, kBarY, kBarW, 3, kText, 1.5f, 22);
+
+    if (kCanLeave)
+    {
+        const float x = g_Layout.width - kMargin - kCloseW;
+        m_Close = MakeGroup("Close", m_Shelf, g_Layout.width / 2, g_Layout.height / 2);
+        MakeShape(m_Close, x, kSearchY, kCloseW, kCloseW, kControl, kCloseW / 2, 20);
+        MakeText(m_Close, labelText.Get(), x, kSearchY, kCloseW, kCloseW, kSoft, Deki2D::TextAlign::Center, 22)
+            ->SetText("x");
+    }
 }
 
 void StoreApp::BuildShelf()
@@ -474,7 +547,7 @@ void StoreApp::BuildShelf()
     // The picked app's picture as a card: the one before under the one now,
     // which fades in, over a frame that shows while it loads.
     m_Info = MakeGroup("Info", m_Shelf, g_Layout.width / 2, g_Layout.height / 2);
-    MakeShape(m_Info, g_Layout.cardX, kCardY, g_Layout.cardW, g_Layout.cardH, kWait, 12, 1);
+    m_CardFrame = MakeShape(m_Info, g_Layout.cardX, kCardY, g_Layout.cardW, g_Layout.cardH, kWait, 12, 1);
     for (int i = 0; i < 2; ++i)
     {
         m_Heroes[i] =
@@ -526,6 +599,11 @@ void StoreApp::BuildShelf()
     m_ClearHint = MakeGroup("ClearHint", m_Hints, g_Layout.width / 2, g_Layout.height / 2);
     hint(m_ClearHint, "B", "Clear", g_Layout.width - kMargin - 45, kHintH);
     m_ClearHint->SetActive(false);
+    if (kCanLeave)
+    {
+        m_LeaveHint = MakeGroup("LeaveHint", m_Hints, g_Layout.width / 2, g_Layout.height / 2);
+        hint(m_LeaveHint, "B", "Leave", kMargin + 122, kHintH);
+    }
 
     m_Empty = MakeText(m_Shelf, bodyText.Get(), kMargin, g_Layout.height * 0.375f, g_Layout.width - 2 * kMargin, 40,
                        kDim, Deki2D::TextAlign::Center, 4);
@@ -674,9 +752,10 @@ void StoreApp::Start()
         DEKI_LOG_ERROR("StoreApp: no device %s in the store's list", DEKI_STORE_DEVICE);
         return;
     }
-    std::error_code ec;
-    std::filesystem::create_directories(Store::PathOf(places.data), ec);
-    std::filesystem::create_directories(Store::PathOf(places.apps), ec);
+    Store::MakeFolders(places.data);
+#if !DEKI_STORE_ON_TACTILITY
+    Store::MakeFolders(places.apps);
+#endif
     Store::StoreConfig config;
     config.dataFolder = places.data;
     config.host = places.host;
@@ -684,10 +763,15 @@ void StoreApp::Start()
     config.keys = Store::TrustedKeys(config.keyCount);
     config.minimumSequence = Store::kMinimumSequence;
     m_Net = std::make_unique<Store::DekiHttpNet>();
+#if DEKI_STORE_ON_TACTILITY
+    m_Installer = std::make_unique<Store::TactilityInstall>(DEKI_TACTILITY_APP_ID);
+#else
     m_Installer = std::make_unique<Store::AnbernicInstall>(places.apps);
+#endif
     m_Model = std::make_unique<Store::StoreModel>(config, *m_Net, *m_Installer);
     m_Pictures = std::make_unique<Store::PictureCache>(*m_Net, places.host);
     DEKI_LOG_INFO("StoreApp: %s, host %s, data %s", device->name.c_str(), places.host.c_str(), places.data.c_str());
+    m_HasButtons = std::find(device->has.begin(), device->has.end(), "buttons") != device->has.end();
 
     // The screens, laid out for this one, and the camera showing all of it:
     // each of the store's pixels `scale` of the screen's.
@@ -901,8 +985,10 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
             PictureFor(m_Rows[next], g_Layout.bigTileStyle, Store::PictureNeed::Ahead);  // one download for both
         }
     }
+    // While it comes the one before fades out, rather than stay beside a
+    // name it is not of, and the frame pulses.
     const bool none = !row || !row->app || row->app->screenshots.empty();
-    if (want != m_HeroNow && (want || none))
+    if (want != m_HeroNow)
     {
         m_HeroWas = m_HeroFade >= 0.5f ? m_HeroNow : m_HeroWas;
         m_HeroNow = want;
@@ -917,6 +1003,24 @@ void StoreApp::ShowHero(const Store::AppRow* row, float deltaMs)
     if (m_Heroes[1]->tintColor.a != alpha)
     {
         m_Heroes[1]->SetTint(Deki::Color(255, 255, 255, alpha));
+    }
+    const uint8_t was = m_HeroNow ? 255 : static_cast<uint8_t>(255 - alpha);
+    if (m_Heroes[0]->tintColor.a != was)
+    {
+        m_Heroes[0]->SetTint(Deki::Color(255, 255, 255, was));
+    }
+    ShowWaiting(m_CardFrame, !want && !none);
+}
+
+void StoreApp::ShowWaiting(Deki2D::ShapeComponent* frame, bool waiting) const
+{
+    // Up and down along a cosine, so it never jumps.
+    const float t = waiting ? 0.5f - 0.5f * std::cos(m_PulseMs / kPulseMs * 6.2831853f) : 0.0f;
+    const auto mix = [t](uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::lround(a + (b - a) * t)); };
+    const Deki::Color colour(mix(kWait.r, kWaitGlow.r), mix(kWait.g, kWaitGlow.g), mix(kWait.b, kWaitGlow.b));
+    if (frame->color.r != colour.r || frame->color.g != colour.g || frame->color.b != colour.b)
+    {
+        frame->color = colour;
     }
 }
 
@@ -974,6 +1078,7 @@ void StoreApp::ShowTiles(float deltaMs)
         Deki2D::Sprite* picture = PictureFor(row, big ? g_Layout.bigTileStyle : g_Layout.tileStyle);
         SetPicture(tile.picture, picture);
         SetShown(tile.picture->GetOwner(), picture != nullptr);
+        ShowWaiting(tile.frame, !picture && row.app && !row.app->screenshots.empty());
         SetShown(tile.dot->GetOwner(), row.state == Store::AppState::UpdateAvailable);
         if (big)
         {
@@ -997,9 +1102,14 @@ void StoreApp::ShowHints()
 {
     // For buttons only: a finger needs none, and a message or the keyboard
     // takes their place.
-    SetShown(m_Hints, !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive() && m_KeysShown == 0.0f);
+    // Only where there are such buttons: a T-Deck has a keyboard instead.
+    SetShown(m_Hints, m_HasButtons && !m_UsedPointer && !m_Rows.empty() && !m_Toast->IsActive() && m_KeysShown == 0.0f);
     SetShown(m_TabsHint, m_Search.empty());
     SetShown(m_ClearHint, !m_Search.empty());
+    if (m_LeaveHint)
+    {
+        SetShown(m_LeaveHint, m_Search.empty());
+    }
 }
 
 void StoreApp::ShowName(const std::string& name)
@@ -1095,7 +1205,12 @@ void StoreApp::ShowSearch(float deltaMs)
         box->width = w / kPixelsPerMeter;
         box->SyncParts();
     }
-    Place(box->GetOwner(), g_Layout.width - kMargin - w / 2, kSearchY + kSearchH / 2);
+    const float right = wide ? g_Layout.width - kMargin : SearchRight();
+    Place(box->GetOwner(), right - w / 2, kSearchY + kSearchH / 2);
+    if (m_Close)
+    {
+        SetShown(m_Close, !wide);
+    }
 
     // The keyboard slides up while typing and down after.
     Ease(m_KeysShown, m_Typing ? 1.0f : 0.0f, deltaMs, 0.002f);
@@ -1226,6 +1341,7 @@ void StoreApp::ShowPage()
     Deki2D::Sprite* picture = PictureFor(row, g_Layout.pageStyle, Store::PictureNeed::Now);
     SetPicture(m_PagePicture, picture);
     m_PagePicture->GetOwner()->SetActive(picture != nullptr);
+    ShowWaiting(m_PageFrame, !picture && row.app && !row.app->screenshots.empty());
 
     // The buttons: what can be done with this app now. Install is white,
     // Update blue, Remove red; a job at work is quiet with its progress.
@@ -1396,6 +1512,16 @@ void StoreApp::Update()
     }
     m_Shelf->SetLocalPosition(-m_Slide * 0.3f * g_Layout.width / kPixelsPerMeter, 0);
     m_Page->SetLocalPosition((1.0f - m_Slide) * g_Layout.width / kPixelsPerMeter, 0);
+    m_PulseMs = std::fmod(m_PulseMs + deltaMs, kPulseMs);
+    const int32_t projectFps = Deki::ProjectSettings::GetTargetFPS();
+    const uint32_t fps = m_Model->Busy() || m_Model->Refreshing() || m_Pictures->Busy()
+                             ? kBusyFps
+                             : static_cast<uint32_t>(projectFps > 0 ? projectFps : 30);
+    if (fps != m_Fps)
+    {
+        m_Fps = fps;
+        Deki::Engine::GetInstance().SetTargetFPS(fps);
+    }
     ShowToast(deltaMs);
     if (shelfOn)
     {
@@ -1516,6 +1642,16 @@ void StoreApp::Back()
     m_ConfirmRemove = false;
 }
 
+void StoreApp::Leave()
+{
+    // Not halfway through an install: the message at the foot says what it
+    // is doing.
+    if (kCanLeave && !m_Model->Busy())
+    {
+        Deki::Engine::GetInstance().StopMainLoop();
+    }
+}
+
 void StoreApp::Press(int button)
 {
     const Store::AppRow row = PageRow();
@@ -1599,7 +1735,14 @@ void StoreApp::OnKey(uint32_t key)
     }
     else if (key == Keys::Esc)
     {
-        ClearSearch();
+        if (m_Search.empty())
+        {
+            Leave();
+        }
+        else
+        {
+            ClearSearch();
+        }
     }
     else if (key == Keys::Left)
     {
@@ -1672,8 +1815,14 @@ void StoreApp::OnTap(float x, float y)
     const bool searching = m_Typing || !m_Search.empty();
     if (y < kBarY + 6)
     {
-        // The search box, small at the right or the whole bar; else a tab.
-        const float boxX = g_Layout.width - kMargin - (searching ? g_Layout.width - 2 * kMargin : kSearchSmallW);
+        // The close button at the right, the search box left of it or the
+        // whole bar; else a tab.
+        if (m_Close && !searching && x >= SearchRight() + 3)
+        {
+            Leave();
+            return;
+        }
+        const float boxX = searching ? kMargin : SearchRight() - kSearchSmallW;
         if (x >= boxX)
         {
             StartTyping();

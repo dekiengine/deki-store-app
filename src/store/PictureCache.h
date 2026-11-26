@@ -74,6 +74,9 @@ public:
     /// The picture's average colour, once it has been read in any style.
     bool Colour(const DekiStore::CatalogImage& image, uint8_t rgb[3]);
 
+    /// Pictures are being downloaded or made.
+    bool Busy();
+
 private:
     struct Wanted
     {

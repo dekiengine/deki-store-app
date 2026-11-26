@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <system_error>
 
 namespace Store
 {
@@ -85,6 +84,10 @@ RefreshResult CatalogCache::Accept(const NetResponse& text, const NetResponse& s
     if (text.status < 200 || text.status > 299)
     {
         why = text.status < 0 ? "the store could not be reached" : "the store answered with an error";
+        if (!text.error.empty())
+        {
+            why += " (" + text.error + ")";
+        }
         return RefreshResult::Offline;
     }
     if (signature.status < 200 || signature.status > 299)
@@ -107,8 +110,7 @@ RefreshResult CatalogCache::Accept(const NetResponse& text, const NetResponse& s
 
     // Kept before it is used: the sequence first, so a cut between the two
     // writes can only make the device stricter.
-    std::error_code ec;
-    std::filesystem::create_directories(PathOf(m_Folder), ec);
+    MakeFolders(m_Folder);
     if (!WriteFileWhole(Path("last-sequence"), std::to_string(catalog.sequence)) ||
         !WriteFileWhole(Path("catalog.json"), text.body) || !WriteFileWhole(Path("catalog.json.sig"), signature.body))
     {
