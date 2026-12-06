@@ -4,7 +4,7 @@
     "deki-2d": {
       "description": "Sprites, text, animations, gradients, buttons, scrolling",
       "displayName": "deki-2d",
-      "installedVersion": "0.40.0",
+      "installedVersion": "0.50.0",
       "name": "deki-2d",
       "packageType": "deki_package",
       "requires": [
@@ -17,7 +17,7 @@
     "deki-anbernic-boards": {
       "description": "Build target for the Anbernic RG40XX H: builds a game for its stock firmware and installs it on the SD card or over Wi-Fi",
       "displayName": "Anbernic Boards",
-      "installedVersion": "branch:0.41",
+      "installedVersion": "0.50.0",
       "name": "deki-anbernic-boards",
       "packageType": "deki_package",
       "requires": [
@@ -28,10 +28,10 @@
       "url": "https://github.com/dekiengine/deki-anbernic-boards"
     },
     "deki-desktop-integration": {
-      "commit": "cd4df417bd188c9679077bfd29fa51f6b4d409ef",
+      "commit": "36a0922042241cbf31fd9e06976eeeea7a363ccd",
       "description": "Desktop platform memory and filesystem providers",
       "displayName": "deki-desktop-integration",
-      "installedVersion": "0.40.0",
+      "installedVersion": "0.50.0",
       "name": "deki-desktop-integration",
       "packageType": "deki_package",
       "source": "custom",
@@ -40,7 +40,7 @@
     "deki-http": {
       "description": "HTTP client facade with WinHTTP and curl backends",
       "displayName": "",
-      "installedVersion": "0.40.0",
+      "installedVersion": "0.50.0",
       "name": "deki-http",
       "packageType": "deki_package",
       "source": "custom",
@@ -49,7 +49,7 @@
     "deki-input": {
       "commit": "2e4c00fb79ad3c47eb1e35f83873c7226651174a",
       "description": "Input handling and collision detection",
-      "displayName": "deki-input",
+      "displayName": "Input",
       "installedVersion": "0.40.0",
       "name": "deki-input",
       "packageType": "deki_package",
@@ -58,10 +58,10 @@
       "url": "https://github.com/dekiengine/deki-input"
     },
     "deki-rendering": {
-      "commit": "2b5abbb6c3cb5c1aa89475e514859ead4cecbf86",
+      "commit": "854f925a0d39d9a49f6810f9157029978f9de07a",
       "description": "Core rendering system with camera and renderer components",
-      "displayName": "deki-rendering",
-      "installedVersion": "0.40.0",
+      "displayName": "Rendering",
+      "installedVersion": "0.50.1",
       "name": "deki-rendering",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
@@ -69,10 +69,10 @@
       "url": "https://github.com/dekiengine/deki-rendering"
     },
     "deki-sdl3-integration": {
-      "commit": "2515010867351c215c8351310d61bd98c202b856",
+      "commit": "70d50c558a2d0e26ea56ee6a2703389fc8d7490a",
       "description": "SDL3 display, input, and filesystem integration",
       "displayName": "deki-sdl3-integration",
-      "installedVersion": "0.40.0",
+      "installedVersion": "0.50.0",
       "name": "deki-sdl3-integration",
       "packageType": "deki_package",
       "requires": [
@@ -84,7 +84,7 @@
     "deki-tactility-integration": {
       "description": "Runs a Deki game as a Tactility app. Builds and installs a device app or into the Tactility simulator. Experimental",
       "displayName": "Tactility Integration",
-      "installedVersion": "branch:0.41",
+      "installedVersion": "0.50.0",
       "name": "deki-tactility-integration",
       "packageType": "deki_package",
       "requires": [

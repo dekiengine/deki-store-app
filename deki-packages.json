@@ -2,31 +2,31 @@
   "packages": {
     "deki-2d": {
       "editable": true,
-      "version": "0.40.0"
+      "version": "0.50.0"
     },
     "deki-anbernic-boards": {
       "editable": true,
-      "version": "branch:0.41"
+      "version": "0.50.0"
     },
     "deki-desktop-integration": {
-      "version": "0.40.0"
+      "version": "0.50.0"
     },
     "deki-http": {
       "editable": true,
-      "version": "0.40.0"
+      "version": "0.50.0"
     },
     "deki-input": {
       "version": "0.40.0"
     },
     "deki-rendering": {
-      "version": "0.40.0"
+      "version": "0.50.1"
     },
     "deki-sdl3-integration": {
-      "version": "0.40.0"
+      "version": "0.50.0"
     },
     "deki-tactility-integration": {
       "editable": true,
-      "version": "branch:0.41"
+      "version": "0.50.0"
     }
   },
   "schemaVersion": 1
