@@ -15,6 +15,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <thread>
@@ -54,7 +55,18 @@ struct StoreConfig
     const DekiStore::TrustedKey* keys = nullptr;
     size_t keyCount = 0;
     int64_t minimumSequence = 1;
+    std::function<int64_t()> now;  // seconds since 1970; empty: the system's clock
 };
+
+/// A catalog older than this is shown with a warning: a host can keep
+/// serving an old one, or none, and pulls would never arrive.
+constexpr int64_t kStaleCatalogDays = 30;
+
+/// How many whole days ago a catalog `issued` (seconds since 1970) was made,
+/// by a clock reading `now`; -1 when it cannot be said: the catalog has no
+/// date, or the clock is not set (before 2026, as a device that has not
+/// reached a time server reads), or is behind the catalog.
+int64_t CatalogAgeDays(int64_t issued, int64_t now);
 
 class StoreModel
 {
@@ -95,6 +107,7 @@ public:
 
 private:
     const DekiStore::CatalogFile* FileFor(const DekiStore::CatalogApp& app) const;
+    int64_t CatalogAge() const;  // in days, of the catalog in use; -1 when it cannot be said
     void TakeJob();
     void RemovePulled();
 

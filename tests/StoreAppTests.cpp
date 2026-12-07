@@ -113,6 +113,7 @@ struct ZipFile
     std::string data;
     uint32_t mode = 0100644;
     uint32_t method = 0;
+    int64_t at = -1;  // set: only listed, as lying at this offset (written there some other way)
 };
 
 std::string MakeZip(const std::vector<ZipFile>& files)
@@ -121,18 +122,21 @@ std::string MakeZip(const std::vector<ZipFile>& files)
     std::string central;
     for (const ZipFile& f : files)
     {
-        const uint32_t offset = static_cast<uint32_t>(out.size());
-        Put32(out, 0x04034b50);
-        Put16(out, 20);
-        Put16(out, 0);
-        Put16(out, f.method);
-        Put32(out, 0);
-        Put32(out, Crc32(f.data));
-        Put32(out, static_cast<uint32_t>(f.data.size()));
-        Put32(out, static_cast<uint32_t>(f.data.size()));
-        Put16(out, static_cast<uint32_t>(f.name.size()));
-        Put16(out, 0);
-        out += f.name + f.data;
+        const uint32_t offset = static_cast<uint32_t>(f.at >= 0 ? f.at : out.size());
+        if (f.at < 0)
+        {
+            Put32(out, 0x04034b50);
+            Put16(out, 20);
+            Put16(out, 0);
+            Put16(out, f.method);
+            Put32(out, 0);
+            Put32(out, Crc32(f.data));
+            Put32(out, static_cast<uint32_t>(f.data.size()));
+            Put32(out, static_cast<uint32_t>(f.data.size()));
+            Put16(out, static_cast<uint32_t>(f.name.size()));
+            Put16(out, 0);
+            out += f.name + f.data;
+        }
         Put32(central, 0x02014b50);
         Put16(central, (3 << 8) | 20);
         Put16(central, 20);
@@ -250,10 +254,12 @@ struct PublishedApp
 };
 
 // A signed catalog of `apps`, each with its zip, put on the stand-in host.
+// `issued`, when set, is when it was made (seconds since 1970).
 void Publish(FakeNet& net, int64_t sequence, const std::vector<PublishedApp>& apps,
-             const std::vector<std::string>& pulled = {})
+             const std::vector<std::string>& pulled = {}, int64_t issued = 0)
 {
-    std::string json = "{\"format\":1,\"sequence\":" + std::to_string(sequence) + ",\"apps\":[";
+    std::string json = "{\"format\":1,\"sequence\":" + std::to_string(sequence) +
+                       (issued ? ",\"issued\":" + std::to_string(issued) : std::string()) + ",\"apps\":[";
     for (size_t i = 0; i < apps.size(); ++i)
     {
         const PublishedApp& a = apps[i];
@@ -387,6 +393,65 @@ TEST(CatalogCache, NothingBelowTheBuiltInMinimumIsTaken)
     EXPECT_EQ(cache.Refresh(net, kHost, why), RefreshResult::Refused);
 }
 
+TEST(CatalogCache, AnOlderCatalogIsRefusedWhenTheSequenceFileIsLost)
+{
+    // On FAT, replacing a file deletes the old one before the new one is
+    // renamed in: a cut between the two leaves none. The device must still
+    // refuse a catalog older than the one it accepted.
+    TempFolder data;
+    size_t count = 0;
+    const DekiStore::TrustedKey* keys = TrustedKeys(count);
+    const auto catalog = [](int64_t sequence)
+    { return "{\"format\":1,\"sequence\":" + std::to_string(sequence) + ",\"apps\":[]}"; };
+    const auto signedAnswer = [&](int64_t sequence, NetResponse& text, NetResponse& signature)
+    {
+        text = { 200, catalog(sequence) };
+        signature = { 200, DekiStore::SignCatalog(catalog(sequence), kSeed) };
+    };
+    NetResponse text;
+    NetResponse signature;
+    std::string why;
+    {
+        CatalogCache cache(data.Path(), keys, count, 1);
+        signedAnswer(5, text, signature);
+        ASSERT_EQ(cache.Accept(text, signature, why), RefreshResult::Updated);
+    }
+
+    // One of the two sequence files lost.
+    RemoveFile(data.Path("last-sequence"));
+    {
+        CatalogCache cache(data.Path(), keys, count, 1);
+        ASSERT_TRUE(cache.LoadKept());
+        EXPECT_EQ(cache.LastSequence(), 5);
+        signedAnswer(3, text, signature);
+        EXPECT_EQ(cache.Accept(text, signature, why), RefreshResult::Refused) << why;
+        EXPECT_EQ(cache.Current()->sequence, 5);
+    }
+
+    // Both lost: the kept catalog's own sequence is the floor.
+    RemoveFile(data.Path("last-sequence-2"));
+    {
+        CatalogCache cache(data.Path(), keys, count, 1);
+        ASSERT_TRUE(cache.LoadKept());
+        EXPECT_EQ(cache.LastSequence(), 5);
+        signedAnswer(3, text, signature);
+        EXPECT_EQ(cache.Accept(text, signature, why), RefreshResult::Refused) << why;
+        signedAnswer(6, text, signature);
+        EXPECT_EQ(cache.Accept(text, signature, why), RefreshResult::Updated) << why;
+    }
+
+    // The catalog lost as well, with one sequence file left.
+    RemoveFile(data.Path("last-sequence"));
+    RemoveFile(data.Path("catalog.json"));
+    {
+        CatalogCache cache(data.Path(), keys, count, 1);
+        EXPECT_FALSE(cache.LoadKept());
+        EXPECT_EQ(cache.LastSequence(), 6);
+        signedAnswer(4, text, signature);
+        EXPECT_EQ(cache.Accept(text, signature, why), RefreshResult::Refused) << why;
+    }
+}
+
 // --- App zips ---
 
 TEST(StoredZip, AGoodZipReadsAndEveryBadKindIsRefused)
@@ -421,6 +486,15 @@ TEST(StoredZip, AGoodZipReadsAndEveryBadKindIsRefused)
     }
     WriteAll(folder.Path("bad.zip"), "not a zip at all");
     EXPECT_FALSE(zip.Open(folder.Path("bad.zip"), why));
+
+    // Files that share their bytes: "b" lies inside the bytes of "a", so the
+    // zip would write them twice. A thousand such entries over one large file
+    // would fill the card from a small download.
+    const std::string inner = MakeZip({ { "b", "x" } }).substr(0, 30 + 1 + 1);
+    WriteAll(folder.Path("bad.zip"), MakeZip({ { "a", inner }, { "b", "x", 0100644, 0, 30 + 1 } }));
+    EXPECT_FALSE(zip.Open(folder.Path("bad.zip"), why));
+    EXPECT_NE(why.find("share"), std::string::npos) << why;
+    EXPECT_TRUE(zip.Entries().empty());
 
     // A byte changed inside a file is found by its checksum.
     std::string changed = AppZip("com.example.game", 1);
@@ -644,4 +718,47 @@ TEST(StoreModel, OfflineTheStoreShowsWhatItKept)
     ASSERT_TRUE(Pump(model, [&] { return !model.Refreshing() && !model.Message().empty(); }));
     EXPECT_EQ(model.Message(), "Offline, showing the store as it was last time: the store could not be reached.");
     EXPECT_EQ(model.Rows().size(), 1u);
+}
+
+TEST(StoreModel, AnOldCatalogIsShownWithItsAge)
+{
+    EXPECT_EQ(CatalogAgeDays(1795000000, 1795000000 + 40 * 86400 + 5), 40);
+    EXPECT_EQ(CatalogAgeDays(0, 1795000000), -1) << "no date in the catalog";
+    EXPECT_EQ(CatalogAgeDays(1795000000, 86400), -1) << "a clock that was never set";
+    EXPECT_EQ(CatalogAgeDays(1795000000, 1795000000 - 60), -1) << "a clock behind the catalog";
+
+    // A host that keeps serving the same catalog: still taken, with a warning.
+    const int64_t issued = 1795000000;
+    TempFolder root;
+    FakeNet net;
+    Publish(net, 2, { { "com.example.farm", 1, AppZip("com.example.farm", 1) } }, {}, issued);
+    AnbernicInstall install(root.Path("apps"));
+    int64_t now = issued + 40 * 86400;
+    StoreConfig config = Config(root.Path("data"));
+    config.now = [&] { return now; };
+    {
+        StoreModel model(config, net, install);
+        model.Start();
+        ASSERT_TRUE(Pump(model, [&] { return !model.Refreshing() && model.HasCatalog(); }));
+        EXPECT_EQ(model.Message(), "The store's list is 40 days old: updates and removals may be missing.");
+        EXPECT_EQ(model.Rows().size(), 1u);
+    }
+
+    // Offline, the age is said.
+    net.offline = true;
+    now = issued + 3 * 86400;
+    {
+        StoreModel model(config, net, install);
+        model.Start();
+        ASSERT_TRUE(Pump(model, [&] { return !model.Refreshing() && !model.Message().empty(); }));
+        EXPECT_EQ(model.Message(), "Offline, showing the store as it was 3 days ago: the store could not be reached.");
+    }
+
+    // A new enough one says nothing.
+    net.offline = false;
+    now = issued + 29 * 86400;
+    StoreModel model(config, net, install);
+    model.Start();
+    ASSERT_TRUE(Pump(model, [&] { return !model.Refreshing(); }));
+    EXPECT_EQ(model.Message(), "");
 }

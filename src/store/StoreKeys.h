@@ -13,6 +13,11 @@ namespace Store
 
 /// The catalog sequence when this release was made. A device that has kept
 /// no catalog (new, or wiped) still refuses anything older.
+///
+/// Raise it with every release, to the sequence of the catalog live then
+/// (deki-store-files/files/catalog.json): below that, a new device takes any
+/// older catalog ever signed, apps pulled since still in it. 1 while no
+/// catalog has been published.
 constexpr int64_t kMinimumSequence = 1;
 
 /// The trusted public keys: the store's daily key and its backup key

@@ -25,7 +25,10 @@ this, in this order:
 1. Checks the catalog's signature against those keys. Nothing in the catalog
    is read before that.
 2. Refuses a catalog older than the newest it knows of, so a removed app
-   cannot be brought back by serving an old catalog.
+   cannot be brought back by serving an old catalog. The newest sequence is
+   kept in two files written one after the other, and the kept catalog's
+   own sequence counts too, so a cut while writing (on FAT a file is
+   deleted before its new copy is renamed in) does not lower it.
 3. Downloads a file and compares its SHA-256 with the catalog's before
    installing it.
 
@@ -35,12 +38,21 @@ on can stop the store working, but cannot make a device install anything.
 
 What the signature does not give:
 
-- **Freshness without a clock.** A server can keep serving the catalog a
-  device already has, so a removed app stays until the device sees a newer
-  one. A catalog may carry `issued`, and a device with a clock can refuse a
-  stale one.
+- **Freshness.** A server can keep serving the catalog a device already
+  has, or none, so a removed app stays until the device sees a newer one. A
+  catalog carries `issued`; a device whose clock is set says how old the
+  catalog is when it is offline, and warns when it is more than 30 days old.
+  It does not refuse an old one: a device with a wrong clock would lose its
+  store.
 - **A way to retire a key.** Both built-in keys are trusted for the life of
   the store app. Replacing a stolen key means releasing a new store app.
+
+A test build (a platform with `DEKI_STORE_TEST_KEYS`, or the editor's Play
+view) also trusts the throwaway test key, whose seed anyone knows;
+`store_review.py` refuses a file that holds that key. A file beside the
+store, `store-host.txt`, can point it at another host to try a store served
+elsewhere: a release takes it only when it names an https host, a test build
+http too.
 
 ## The catalog code
 
@@ -54,8 +66,9 @@ const DekiStore::CatalogResult result =
 
 - `lastSequence` is the larger of the last catalog the device accepted and a
   minimum built into the app: the sequence current when that release was
-  made. A new or wiped device has stored nothing, and would otherwise take
-  any catalog ever signed.
+  made (`kMinimumSequence` in `src/store/StoreKeys.h`, raised with each
+  release). A new or wiped device has stored nothing, and would otherwise
+  take any catalog ever signed.
 - Every slot of `keys` holds a real key. A slot left at zero is refused,
   because zero is a value anyone can sign for.
 - Text from a catalog (name, summary, developer) is the developer's own and
@@ -88,7 +101,14 @@ With CMake, Ninja and a C++20 compiler (MSYS2 on Windows):
 cmake -S tools -B tools/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build tools/build
 tools/build/store-tests
+tools/build/store-app-tests
+tools/build/store-picture-tests
 ```
+
+`store-picture-tests` reads pictures with deki-2d's PNG reader, so it is
+built only when `packages/deki-2d` and the engine's headers are there
+(`DEKI_2D_DIR`, `DEKI_ENGINE_INCLUDE`; by default the editor beside this
+repository).
 
 ## Signing the catalog: store-sign
 
@@ -186,9 +206,12 @@ published app id.
 `fetch` downloads one upload and checks it as a stranger's: every field
 again, the bytes against the SHA-256 the developer declared, each screenshot
 decoded and written out again as a new PNG, and inside the file: a Tactility
-app must be a plain tar with `manifest.properties` and no entry that leaves
-its folder or is a link; a handheld app must be a zip without scripts (the
-store app writes the launch script). It lists the functions a Tactility app
+app must be a plain tar with one `manifest.properties` and no entry that
+leaves its folder or is a link, with no pax or GNU headers and no entry
+larger than the file (the store app reads the manifest as Tactility does and
+refuses the rest); a handheld app must be a zip without scripts (the store
+app writes the launch script) whose entries do not share bytes. A file that
+holds the store app's test key is a test build and is refused. It lists the functions a Tactility app
 imports for you to read; they are not checked against an allowed list yet.
 
 `approve` puts the file and pictures under `apps/<app id>/<version code>/`,
@@ -197,7 +220,7 @@ moves the sequence up by one and marks the upload approved. The catalog is
 then unsigned: sign it with `store-sign`, then commit and push the files
 folder. The tool never signs.
 
-Tests (34), against a stand-in for Cloudflare that runs the developer API's
+Tests (37), against a stand-in for Cloudflare that runs the developer API's
 own migrations in SQLite (deki-store-api beside this repository):
 `python -m unittest test_store_review` in `tools/`.
 

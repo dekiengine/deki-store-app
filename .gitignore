@@ -22,3 +22,9 @@ __pycache__/
 
 # Pinned package clones set aside while a package is junctioned to a local checkout
 .pinned-packages/
+
+# Secrets: never committed
+*.key
+*.pem
+.env*
+.dev.vars*

@@ -93,6 +93,22 @@ def make_zip(entries):
     return buffer.getvalue()
 
 
+def raw_zip(files):
+    """A stored zip written by hand: files is a list of (name, bytes, at); an
+    entry with `at` set is only listed, as lying there."""
+    out, central = b'', b''
+    for name, content, at in files:
+        crc = zlib.crc32(content)
+        offset = len(out) if at is None else at
+        if at is None:
+            out += struct.pack('<IHHHHHIIIHH', 0x04034b50, 20, 0, 0, 0, 0, crc, len(content), len(content),
+                               len(name), 0) + name.encode() + content
+        central += struct.pack('<IHHHHHHIIIHHHHHII', 0x02014b50, 20, 20, 0, 0, 0, 0, crc, len(content),
+                               len(content), len(name), 0, 0, 0, 0, 0o100644 << 16, offset) + name.encode()
+    return out + central + struct.pack('<IHHHHIIH', 0x06054b50, 0, 0, len(files), len(files), len(central),
+                                       len(out), 0)
+
+
 def app_file(imports=('tt_app_start',)):
     manifest = b'[manifest]\nversion=0.1\n[app]\nid=com.example.game\nname=Game\n'
     return make_tar([('manifest.properties', manifest),
@@ -980,6 +996,53 @@ class InsideTest(unittest.TestCase):
             errors = review.look_inside('tactility-esp32s3', make_tar(entries))[1]
             self.assertTrue(any(words in e for e in errors), (entries, errors))
         self.assertIn('not a tar', review.look_inside('tactility-esp32s3', make_zip([('a', b'x')]))[1][0])
+
+    def test_a_tar_tactility_might_read_another_way_is_refused(self):
+        manifest = ('manifest.properties', b'manifest.version=0.3\nid=com.example.game\n')
+        long_name = 'a/' * 60 + 'manifest.properties'
+
+        def tar_in(form, entries):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode='w', format=form) as archive:
+                for name, content in entries:
+                    info = tarfile.TarInfo(name)
+                    info.size = len(content)
+                    archive.addfile(info, io.BytesIO(content))
+            return buffer.getvalue()
+
+        # Larger than the file: the size of the first entry made huge, its
+        # checksum made again so tarfile still reads the header.
+        huge = bytearray(make_tar([manifest, ('a', b'x')]))
+        huge[124:136] = b'77777777777\0'
+        huge[148:156] = b' ' * 8
+        huge[148:156] = b'%06o\0 ' % sum(huge[:512])
+
+        for data, words in [
+            (make_tar([manifest, ('./manifest.properties', b'id=x\n')]), 'more than one manifest'),
+            (make_tar([manifest, ('/manifest.properties', b'id=x\n')]), 'more than one manifest'),
+            (make_tar([manifest, ('MANIFEST.PROPERTIES', b'id=x\n')]), 'more than one manifest'),
+            (tar_in(tarfile.PAX_FORMAT, [manifest, (long_name, b'x')]), 'pax header'),
+            (tar_in(tarfile.GNU_FORMAT, [manifest, (long_name, b'x')]), 'GNU long name'),
+            (bytes(huge), ''),
+        ]:
+            errors = review.look_inside('tactility-esp32s3', data)[1]
+            self.assertTrue(any(words in e for e in errors), (words, errors))
+        self.assertIn('an entry is larger than the file holds', review.tar_header_problems(bytes(huge)))
+        self.assertEqual(review.tar_header_problems(make_tar([manifest, ('a', b'x')])), [])
+
+    def test_a_test_build_is_never_published(self):
+        game = b'\x7fELF' + bytes(100) + review.TEST_PUBLIC_KEY + bytes(100)
+        for target, data in [('tactility-esp32s3', make_tar([('manifest.properties', b''), ('app.elf', game)])),
+                             ('anbernic-rg40xxh', make_zip([('DekiGame', game)]))]:
+            errors = review.look_inside(target, data)[1]
+            self.assertTrue(any('test key' in e for e in errors), (target, errors))
+
+    def test_zip_entries_that_share_their_bytes_are_refused(self):
+        inner = raw_zip([('b', b'x', None)])[:30 + 1 + 1]
+        self.assertEqual(review.look_inside('anbernic-rg40xxh', raw_zip([('a', b'x', None), ('b', b'y', None)]))[1],
+                         [])
+        errors = review.look_inside('anbernic-rg40xxh', raw_zip([('a', inner, None), ('b', b'x', 30 + 1)]))[1]
+        self.assertTrue(any('share' in e for e in errors), errors)
 
     def test_a_handheld_app_is_a_zip_without_scripts(self):
         self.assertEqual(review.look_inside('anbernic-rg40xxh', make_zip([('game/game.bin', b'x')]))[1], [])

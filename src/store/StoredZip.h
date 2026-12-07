@@ -3,8 +3,9 @@
 // Reading an app's zip as the store sends it: files stored as they are, not
 // compressed (deki-anbernic-boards writes them so). Every entry is checked as
 // a stranger's before a byte is written: a name that would land outside the
-// app's folder, a link, an encrypted or compressed entry, a script, or a
-// file whose checksum is wrong refuses the whole zip.
+// app's folder, a link, an encrypted or compressed entry, a script, files
+// that share their bytes, or a file whose checksum is wrong refuses the whole
+// zip.
 
 #include <cstdint>
 #include <string>

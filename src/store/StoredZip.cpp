@@ -12,6 +12,7 @@
 #include <fstream>
 #include <set>
 #include <system_error>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -169,6 +170,10 @@ bool StoredZip::Open(const std::string& path, std::string& why)
     }
 
     std::set<std::string> seen;  // folded to lower case: a FAT card does
+    // Where each file lies, its local header and its bytes: no two may
+    // share a byte, or a small zip names the same bytes a thousand times and
+    // fills the card when written out.
+    std::vector<std::pair<uint64_t, uint64_t>> spans;
     size_t at = 0;
     for (uint32_t n = 0; n < count; ++n)
     {
@@ -258,6 +263,7 @@ bool StoredZip::Open(const std::string& path, std::string& why)
             why = "the app's zip is cut short";
             return false;
         }
+        spans.emplace_back(localAt, dataAt + size);
         ZipEntry entry;
         entry.name = name;
         entry.size = size;
@@ -265,6 +271,16 @@ bool StoredZip::Open(const std::string& path, std::string& why)
         entry.dataOffset = static_cast<uint32_t>(dataAt);
         entry.executable = (mode & 0111) != 0;
         m_Entries.push_back(entry);
+    }
+    std::sort(spans.begin(), spans.end());
+    for (size_t i = 0; i < spans.size(); ++i)
+    {
+        if ((i > 0 && spans[i].first < spans[i - 1].second) || spans[i].second > centralAt)
+        {
+            why = "the app's zip has files that share their bytes";
+            m_Entries.clear();
+            return false;
+        }
     }
     return true;
 }

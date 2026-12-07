@@ -1,6 +1,7 @@
 #include "PictureCache.h"
 
 #include "../catalog/Hash.h"
+#include "PictureDecode.h"
 #include "PixelFormat.h"
 #include "PngDecoder.h"
 #include "Sprite.h"
@@ -41,127 +42,17 @@ float Coverage(uint32_t px, uint32_t py, uint32_t w, uint32_t h, float r)
     return std::clamp(r - d + 0.5f, 0.0f, 1.0f);
 }
 
-// How a w x h picture becomes a sprite in a style: shrunk to `read` so it
-// covers the box at the screen's pixels, then the middle `width` x `height`
-// of that kept. `density` is the screen pixels each of its pixels is drawn
-// at, per layout pixel: the screen's scale for a picture big enough, less
-// (down to 1) for a smaller one, which keeps its own size and is not enlarged.
-struct Fit
-{
-    uint32_t readWidth = 0;
-    uint32_t readHeight = 0;
-    uint32_t width = 0;
-    uint32_t height = 0;
-    double density = 1.0;
-};
-
-bool FitFor(uint32_t pictureWidth, uint32_t pictureHeight, const PictureStyle& style, Fit& fit)
-{
-    if (pictureWidth == 0 || pictureHeight == 0 || style.width <= 0 || style.height <= 0)
-    {
-        return false;
-    }
-    const double boxScale = std::max(1.0, static_cast<double>(style.scale));
-    const double cover = std::max(style.width * boxScale / pictureWidth, style.height * boxScale / pictureHeight);
-    const double scale = std::min(1.0, cover);
-    fit.density = std::clamp(scale / cover * boxScale, 1.0, boxScale);
-    fit.readWidth = std::max<uint32_t>(1, static_cast<uint32_t>(std::ceil(pictureWidth * scale)));
-    fit.readHeight = std::max<uint32_t>(1, static_cast<uint32_t>(std::ceil(pictureHeight * scale)));
-    fit.width = std::min<uint32_t>(fit.readWidth, static_cast<uint32_t>(std::lround(style.width * fit.density)));
-    fit.height = std::min<uint32_t>(fit.readHeight, static_cast<uint32_t>(std::lround(style.height * fit.density)));
-    return true;
-}
-
-// The PNG read once, at `width` x `height`, as RGBA: decoding is what takes
-// the time on a small device, so each picture is decoded once for all the
-// sizes it is wanted in.
-struct Decoded
-{
-    Deki::Buffer<uint8_t> rgba;
-    uint32_t width = 0;
-    uint32_t height = 0;
-};
-
-bool Decode(const uint8_t* data, size_t size, uint32_t width, uint32_t height, Decoded& out)
-{
-    if (!out.rgba.Allocate(static_cast<size_t>(width) * height * 4, Deki::Memory::External))
-    {
-        return false;
-    }
-    uint8_t* pixels = out.rgba.Data();
-    uint32_t gotWidth = 0;
-    uint32_t gotHeight = 0;
-    const Deki2D::Png::Result result = Deki2D::Png::Decode(
-        data, size, width, height,
-        [&](uint32_t y, const uint8_t* rgba, uint32_t)
-        {
-            if (y < height)
-            {
-                std::copy(rgba, rgba + static_cast<size_t>(width) * 4, pixels + static_cast<size_t>(y) * width * 4);
-            }
-            // A pause now and then: decoding takes a second on a small
-            // device, and the downloads (on Tactility a task of low
-            // priority) and the game need their turn meanwhile.
-            if (y % 8 == 7)
-            {
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            }
-        },
-        gotWidth, gotHeight);
-    out.width = width;
-    out.height = height;
-    return result == Deki2D::Png::Result::Ok && gotWidth == width && gotHeight == height;
-}
-
-// `from` shrunk to `width` x `height` (no larger than it): each pixel the
-// average of the ones it covers.
-bool Shrink(const Decoded& from, uint32_t width, uint32_t height, Decoded& out)
-{
-    if (!out.rgba.Allocate(static_cast<size_t>(width) * height * 4, Deki::Memory::External))
-    {
-        return false;
-    }
-    out.width = width;
-    out.height = height;
-    const uint8_t* src = from.rgba.Data();
-    uint8_t* dst = out.rgba.Data();
-    for (uint32_t y = 0; y < height; ++y)
-    {
-        const uint32_t y0 = y * from.height / height;
-        const uint32_t y1 = std::max(y0 + 1, (y + 1) * from.height / height);
-        for (uint32_t x = 0; x < width; ++x)
-        {
-            const uint32_t x0 = x * from.width / width;
-            const uint32_t x1 = std::max(x0 + 1, (x + 1) * from.width / width);
-            uint32_t sum[4] = {};
-            for (uint32_t sy = y0; sy < y1; ++sy)
-            {
-                const uint8_t* p = src + (static_cast<size_t>(sy) * from.width + x0) * 4;
-                for (uint32_t sx = x0; sx < x1; ++sx, p += 4)
-                {
-                    for (int i = 0; i < 4; ++i)
-                    {
-                        sum[i] += p[i];
-                    }
-                }
-            }
-            const uint32_t count = (y1 - y0) * (x1 - x0);
-            uint8_t* q = dst + (static_cast<size_t>(y) * width + x) * 4;
-            for (int i = 0; i < 4; ++i)
-            {
-                q[i] = static_cast<uint8_t>(sum[i] / count);
-            }
-        }
-    }
-    return true;
-}
-
 // A sprite in `style` from the picture read at the style's size: the middle
 // kept and its corners rounded. Its average colour goes to `rgb`.
-Deki2D::Sprite* StyledSprite(const Decoded& read, const Fit& fit, const PictureStyle& style, uint8_t rgb[3])
+Deki2D::Sprite* StyledSprite(const DecodedPicture& read, const PictureFit& fit, const PictureStyle& style,
+                             uint8_t rgb[3])
 {
     const uint32_t width = fit.width;
     const uint32_t height = fit.height;
+    if (width == 0 || height == 0 || width > read.width || height > read.height)
+    {
+        return nullptr;
+    }
     const uint32_t left = (read.width - width) / 2;
     const uint32_t top = (read.height - height) / 2;
     const double density = fit.density;
@@ -401,7 +292,7 @@ void PictureCache::Run()
             // for the others.
             const auto* data = reinterpret_cast<const uint8_t*>(file.data());
             Deki2D::Png::Info info;
-            std::vector<Fit> fits(styles.size());
+            std::vector<PictureFit> fits(styles.size());
             std::vector<bool> fitted(styles.size(), false);
             size_t largest = styles.size();
             if (Deki2D::Png::ReadInfo(data, file.size(), info) == Deki2D::Png::Result::Ok)
@@ -415,9 +306,9 @@ void PictureCache::Run()
                     }
                 }
             }
-            Decoded full;
+            DecodedPicture full;
             if (largest < styles.size() &&
-                Decode(data, file.size(), fits[largest].readWidth, fits[largest].readHeight, full))
+                DecodePicture(data, file.size(), fits[largest].readWidth, fits[largest].readHeight, full))
             {
                 for (size_t i = 0; i < styles.size(); ++i)
                 {
@@ -430,8 +321,10 @@ void PictureCache::Run()
                         sprites[i] = StyledSprite(full, fits[i], styles[i].style, colour.rgb);
                         continue;
                     }
-                    Decoded smaller;
-                    if (Shrink(full, fits[i].readWidth, fits[i].readHeight, smaller))
+                    // Made to the style's size, which the decoder's own
+                    // can miss by a pixel.
+                    DecodedPicture smaller;
+                    if (ResizePicture(full, fits[i].readWidth, fits[i].readHeight, smaller))
                     {
                         sprites[i] = StyledSprite(smaller, fits[i], styles[i].style, colour.rgb);
                     }

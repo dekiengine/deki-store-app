@@ -96,6 +96,11 @@ NEEDS = re.compile(r'^[a-z0-9 -]*\Z')
 SCREEN = re.compile(r'^([1-9][0-9]{0,3})x([1-9][0-9]{0,3})\Z')
 LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\Z')
 
+# The store app's throwaway test key (StoreKeys.cpp; its seed is 7 and then
+# zeros, known to anyone). A build that has it takes a catalog anyone can sign,
+# so a file holding it is never published.
+TEST_PUBLIC_KEY = bytes.fromhex('a2fa2f4a355ba2e907a53009e9e37caddf7ac7e66a08ba07631f553072b3f24c')
+
 # Letters that show as nothing, though they are not spaces.
 BLANK_LETTERS = {0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0}
 
@@ -538,10 +543,67 @@ def is_safe_member(name):
     return all(part not in ('', '.', '..') for part in name.rstrip('/').split('/'))
 
 
+def tar_header_problems(data):
+    """What in a tar's own headers Tactility's untar and the store app could
+    read two ways, which the store app refuses (TactilityInstall.cpp): pax and
+    GNU headers, which rename the entry after them; an entry larger than what
+    follows it; a second manifest.properties, which Tactility writes over the
+    first. Python's tarfile reads the first two for us, so they are looked for
+    in the bytes."""
+    problems, manifests, at = [], 0, 0
+    while len(data) - at >= 512:
+        header = data[at:at + 512]
+        if header[0] == 0:
+            break
+        digits = re.match(rb'[0-7]+', header[124:136].lstrip(b' '))
+        if not digits:
+            problems.append('an entry has a size the store app does not read')
+            break
+        size = int(digits.group(0), 8)
+        kind = header[156:157]
+        if kind in (b'x', b'g'):
+            problems.append('a pax header, which renames the entry after it')
+        elif kind in (b'L', b'K'):
+            problems.append('a GNU long name, which renames the entry after it')
+        blocks = -(-size // 512)
+        if blocks > (len(data) - at - 512) // 512:
+            problems.append('an entry is larger than the file holds')
+            break
+        name = header[:100].split(b'\0', 1)[0]
+        if header[257:262] == b'ustar' and header[345] != 0:
+            name = header[345:500].split(b'\0', 1)[0] + b'/' + name
+        # Where Tactility writes it, on a card that ignores case.
+        if b'/'.join(part for part in name.split(b'/') if part not in (b'', b'.')).lower() == b'manifest.properties':
+            manifests += 1
+        at += 512 + blocks * 512
+    if manifests > 1:
+        problems.append('more than one manifest.properties, of which Tactility keeps the last')
+    return list(dict.fromkeys(problems))
+
+
+def zip_shares_bytes(data, members, central_at):
+    """Whether two entries of a zip share bytes, or one runs into the list of
+    files: a small zip could then name the same bytes a thousand times and
+    fill the card it is written to (StoredZip.cpp refuses it)."""
+    spans = []
+    for member in members:
+        at = member.header_offset
+        if at + 30 > len(data):
+            return True
+        name_length, extra_length = struct.unpack_from('<HH', data, at + 26)
+        spans.append((at, at + 30 + name_length + extra_length + member.compress_size))
+    spans.sort()
+    return any(later[0] < earlier[1] for earlier, later in zip(spans, spans[1:])) or \
+        bool(spans and spans[-1][1] > central_at)
+
+
 def look_inside(target, data):
     """What the file holds, and anything that stops it being published.
     Returns (facts, errors, warnings)."""
     facts, errors, warnings = {}, [], []
+    if TEST_PUBLIC_KEY in data:
+        errors.append("the file holds the store app's test key: a test build, which trusts catalogs anyone "
+                      'can sign')
     if target.startswith('tactility'):
         # A Tactility app is a tar with manifest.properties at its root.
         try:
@@ -549,6 +611,7 @@ def look_inside(target, data):
             members = archive.getmembers()
         except (tarfile.TarError, EOFError):
             return facts, ['the file is not a tar, which a Tactility app is'], warnings
+        errors += tar_header_problems(data)
         if len(members) > 2000:
             errors.append('the app holds more than 2000 entries')
         names = []
@@ -588,6 +651,8 @@ def look_inside(target, data):
             return facts, ['the file is not a zip'], warnings
         if len(members) > 2000:
             errors.append('the app holds more than 2000 entries')
+        if zip_shares_bytes(data, members, archive.start_dir):
+            errors.append('entries share their bytes')
         names = []
         for member in members:
             names.append(member.filename)

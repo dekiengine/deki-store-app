@@ -1,9 +1,40 @@
 #include "StoreModel.h"
 
 #include <algorithm>
+#include <ctime>
 
 namespace Store
 {
+
+namespace
+{
+// 2026-01-01: a clock before it has not been set.
+constexpr int64_t kClockSetAfter = 1767225600;
+constexpr int64_t kDay = 24 * 60 * 60;
+
+// The messages about the catalog, which a newer one clears.
+bool IsCatalogMessage(const std::string& message)
+{
+    return message.rfind("Offline", 0) == 0 || message.rfind("Not updated", 0) == 0 ||
+           message.rfind("The store's list is", 0) == 0;
+}
+}  // namespace
+
+int64_t CatalogAgeDays(int64_t issued, int64_t now)
+{
+    if (issued <= 0 || now < kClockSetAfter || now < issued)
+    {
+        return -1;
+    }
+    return (now - issued) / kDay;
+}
+
+int64_t StoreModel::CatalogAge() const
+{
+    const DekiStore::Catalog* catalog = m_Cache.Current();
+    const int64_t now = m_Config.now ? m_Config.now() : static_cast<int64_t>(std::time(nullptr));
+    return catalog ? CatalogAgeDays(catalog->issuedAt, now) : -1;
+}
 
 StoreModel::StoreModel(StoreConfig config, IStoreNet& net, IStoreInstaller& installer)
     : m_Config(std::move(config)),
@@ -75,16 +106,28 @@ void StoreModel::Update()
         const RefreshResult result = m_Cache.Accept(m_FetchedText, m_FetchedSignature, why);
         m_FetchedText = NetResponse{};
         m_FetchedSignature = NetResponse{};
+        // The catalog's age, where the clock can tell: a host can keep
+        // serving an old one, so an old one is said, never refused.
+        const int64_t age = CatalogAge();
+        const std::string ago = age == 0 ? "today" : age == 1 ? "a day ago" : std::to_string(age) + " days ago";
+        const bool stale = age > kStaleCatalogDays;
         if (result == RefreshResult::Offline)
         {
-            m_Message =
-                HasCatalog() ? "Offline, showing the store as it was last time: " + why + "." : "Offline: " + why + ".";
+            m_Message = !HasCatalog() ? "Offline: " + why + "."
+                        : age < 0     ? "Offline, showing the store as it was last time: " + why + "."
+                                      : "Offline, showing the store as it was " + ago + ": " + why + ".";
         }
         else if (result == RefreshResult::Refused)
         {
-            m_Message = "Not updated: " + why + ".";
+            m_Message = "Not updated: " + why + "." +
+                        (stale ? " The list here is " + std::to_string(age) + " days old." : std::string());
         }
-        else if (m_Message.rfind("Offline", 0) == 0 || m_Message.rfind("Not updated", 0) == 0)
+        else if (stale)
+        {
+            m_Message =
+                "The store's list is " + std::to_string(age) + " days old: updates and removals may be missing.";
+        }
+        else if (IsCatalogMessage(m_Message))
         {
             m_Message.clear();
         }

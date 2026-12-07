@@ -326,7 +326,14 @@ Places PlacesForThisBuild()
     // A file beside the store (on Tactility, in its folder) can point it at
     // another host: a store served from a computer, to try things. The
     // catalog is signed, so a host can only fail to serve; it cannot make the
-    // store install anything else.
+    // store install anything else. A release takes only an https host: over
+    // http anyone on the way could hold the device to an old catalog, or keep
+    // the newest from it.
+#if defined(DEKI_STORE_TEST_KEYS) || defined(DEKI_EDITOR)
+    constexpr bool kHttpHost = true;
+#else
+    constexpr bool kHttpHost = false;
+#endif
     std::string host;
 #if DEKI_STORE_ON_TACTILITY
     const std::string hostFile = places.data + "/store-host.txt";
@@ -340,9 +347,13 @@ Places PlacesForThisBuild()
         {
             host.pop_back();
         }
-        if (host.rfind("http://", 0) == 0 || host.rfind("https://", 0) == 0)
+        if ((kHttpHost && host.rfind("http://", 0) == 0) || host.rfind("https://", 0) == 0)
         {
             places.host = host;
+        }
+        else
+        {
+            DEKI_LOG_WARNING("store-host.txt: not an %s host, so not used", kHttpHost ? "http or https" : "https");
         }
     }
     return places;

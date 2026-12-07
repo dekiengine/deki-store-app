@@ -73,3 +73,19 @@ add_executable(store-app-tests
     ${STORE_APP_DIR}/src/store/StoredZip.cpp)
 target_compile_definitions(store-app-tests PRIVATE DEKI_STORE_TEST_KEYS)
 target_link_libraries(store-app-tests PRIVATE store-catalog GTest::gtest_main)
+
+# Reading the store's pictures, with deki-2d's PNG reader: needs the package
+# (the Package Manager's clone in packages/) and the engine's headers.
+set(DEKI_2D_DIR ${STORE_APP_DIR}/packages/deki-2d CACHE PATH "deki-2d, for the picture tests")
+set(DEKI_ENGINE_INCLUDE ${STORE_APP_DIR}/../deki-editor/deki-engine/include CACHE PATH
+    "deki-engine's include folder, for the picture tests")
+if(EXISTS ${DEKI_2D_DIR}/PngDecoder.cpp AND EXISTS ${DEKI_ENGINE_INCLUDE}/deki/providers/Buffer.h)
+    add_executable(store-picture-tests
+        ${STORE_APP_DIR}/tests/PictureDecodeTests.cpp
+        ${STORE_APP_DIR}/src/store/PictureDecode.cpp
+        ${DEKI_2D_DIR}/PngDecoder.cpp)
+    target_include_directories(store-picture-tests PRIVATE ${DEKI_2D_DIR} ${DEKI_ENGINE_INCLUDE})
+    target_link_libraries(store-picture-tests PRIVATE GTest::gtest_main)
+else()
+    message(STATUS "store-picture-tests skipped: set DEKI_2D_DIR and DEKI_ENGINE_INCLUDE to build them")
+endif()

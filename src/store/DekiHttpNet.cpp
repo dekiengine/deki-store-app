@@ -2,6 +2,8 @@
 
 #include "DekiHttp.h"
 
+#include <algorithm>
+
 #ifdef _WIN32
 #include "WinHttpClient.h"
 #elif !defined(ESP_PLATFORM)
@@ -41,7 +43,10 @@ DekiHttpNet::~DekiHttpNet()
 
 NetResponse DekiHttpNet::Get(const std::string& url, size_t maxBytes)
 {
-    DekiHttp::IDekiHttpClient::Response response = DekiHttp::Get(url, {}, 15000);
+    // Stopped as it arrives once past `maxBytes` (a host could send a catalog
+    // of any size), and checked again here for a client that measures only
+    // after. Never 0, which there means no limit.
+    DekiHttp::IDekiHttpClient::Response response = DekiHttp::GetAtMost(url, std::max<uint64_t>(maxBytes, 1), {}, 15000);
     if (response.body.size() > maxBytes)
     {
         return { -1, {}, "the answer was too large" };

@@ -12,6 +12,12 @@ namespace
 {
 // Room for the signature file, which is three short lines.
 constexpr size_t kMaxSignatureBytes = 4096;
+
+// The newest sequence accepted, kept twice and written one after the other.
+// On FAT a file is replaced by deleting the old one and then renaming the new
+// one into place (StoreFiles.cpp), so a cut between the two leaves no file;
+// with two, the other one is always whole, and the larger is taken.
+const char* const kSequenceFiles[] = { "last-sequence", "last-sequence-2" };
 }  // namespace
 
 CatalogCache::CatalogCache(std::string folder, const DekiStore::TrustedKey* keys, size_t keyCount,
@@ -37,10 +43,13 @@ bool CatalogCache::LoadKept()
 {
     // The sequence kept on its own, so a catalog file put back from an older
     // copy is refused as older.
-    std::string sequenceText;
-    if (ReadFile(Path("last-sequence"), 32, sequenceText))
+    for (const char* name : kSequenceFiles)
     {
-        m_KeptSequence = std::max<int64_t>(0, std::strtoll(sequenceText.c_str(), nullptr, 10));
+        std::string sequenceText;
+        if (ReadFile(Path(name), 32, sequenceText))
+        {
+            m_KeptSequence = std::max<int64_t>(m_KeptSequence, std::strtoll(sequenceText.c_str(), nullptr, 10));
+        }
     }
     std::string text;
     std::string signature;
@@ -55,6 +64,9 @@ bool CatalogCache::LoadKept()
     {
         return false;
     }
+    // The catalog read is itself a floor: with both sequence files lost, an
+    // older catalog is still refused.
+    m_KeptSequence = std::max(m_KeptSequence, catalog.sequence);
     m_Catalog = std::move(catalog);
     m_KeptText = std::move(text);
     m_HasCatalog = true;
@@ -108,10 +120,11 @@ RefreshResult CatalogCache::Accept(const NetResponse& text, const NetResponse& s
         return RefreshResult::Refused;
     }
 
-    // Kept before it is used: the sequence first, so a cut between the two
+    // Kept before it is used: the sequence first, so a cut between the
     // writes can only make the device stricter.
     MakeFolders(m_Folder);
-    if (!WriteFileWhole(Path("last-sequence"), std::to_string(catalog.sequence)) ||
+    const std::string sequence = std::to_string(catalog.sequence);
+    if (!WriteFileWhole(Path(kSequenceFiles[0]), sequence) || !WriteFileWhole(Path(kSequenceFiles[1]), sequence) ||
         !WriteFileWhole(Path("catalog.json"), text.body) || !WriteFileWhole(Path("catalog.json.sig"), signature.body))
     {
         why = "the catalog could not be kept on this device";
