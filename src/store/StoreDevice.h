@@ -1,7 +1,7 @@
 #pragma once
 
 // The device the store runs on, as the store's device list
-// (hugo-dekiengine/data/store_devices.yaml) describes it: which builds it
+// (deki-web/data/store_devices.yaml) describes it: which builds it
 // takes, its family, what it has and its screen. FileForDevice compares each
 // app's files with this.
 

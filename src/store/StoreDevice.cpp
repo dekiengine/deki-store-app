@@ -5,7 +5,7 @@ namespace Store
 
 const std::vector<DeviceProfile>& KnownDevices()
 {
-    // The same as hugo-dekiengine/data/store_devices.yaml: a model the site
+    // The same as deki-web/data/store_devices.yaml: a model the site
     // lists is a model this app can be.
     static const std::vector<DeviceProfile> devices = {
         { "anbernic-rg40xxh",
