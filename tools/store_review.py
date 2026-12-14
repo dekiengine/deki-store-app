@@ -617,6 +617,11 @@ def look_inside(target, data):
         names = []
         for member in members:
             names.append(member.name)
+            # The app's own folder, as "/" or "./": Tactility's tt.py writes
+            # it first in every app, and its untar and the store app both
+            # read it as the folder the app is unpacked to.
+            if member.isdir() and member.name in ('', '.', '/', './'):
+                continue
             if not is_safe_member(member.name):
                 errors.append(f'an entry would land outside the app folder: {member.name!r}')
             if not (member.isfile() or member.isdir()):

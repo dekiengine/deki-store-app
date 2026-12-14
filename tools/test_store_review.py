@@ -997,6 +997,22 @@ class InsideTest(unittest.TestCase):
             self.assertTrue(any(words in e for e in errors), (entries, errors))
         self.assertIn('not a tar', review.look_inside('tactility-esp32s3', make_zip([('a', b'x')]))[1][0])
 
+    def test_the_app_folder_entry_tt_py_writes_first_is_allowed(self):
+        manifest = ('manifest.properties', b'[app]\nid=x\n')
+        for root in ('/', './'):
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode='w', format=tarfile.USTAR_FORMAT) as archive:
+                folder = tarfile.TarInfo(root)
+                folder.type = tarfile.DIRTYPE
+                archive.addfile(folder)
+                info = tarfile.TarInfo(manifest[0])
+                info.size = len(manifest[1])
+                archive.addfile(info, io.BytesIO(manifest[1]))
+            self.assertEqual(review.look_inside('tactility-esp32s3', buffer.getvalue())[1], [], root)
+        # Only as a folder: a file named "/" or ".." is still refused.
+        errors = review.look_inside('tactility-esp32s3', make_tar([manifest, ('..', b'x')]))[1]
+        self.assertTrue(any('outside' in e for e in errors), errors)
+
     def test_a_tar_tactility_might_read_another_way_is_refused(self):
         manifest = ('manifest.properties', b'manifest.version=0.3\nid=com.example.game\n')
         long_name = 'a/' * 60 + 'manifest.properties'

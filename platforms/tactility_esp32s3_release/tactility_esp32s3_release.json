@@ -1,0 +1,29 @@
+{
+  "bootScene": "packages/deki-tactility-integration/platforms/tactility_esp32s3/boot.scene",
+  "colorFormat": "RGB565",
+  "displayName": "Tactility (ESP32-S3)",
+  "externalMemorySize": 8388608,
+  "family": "espressif",
+  "framework": "tactility",
+  "frameworkOptions": {
+    "appId": "com.dekiengine.store",
+    "appVersion": "1.0.0",
+    "appVersionCode": "1",
+    "idfTarget": "esp32s3",
+    "mcuChip": "esp32s3",
+    "targetSdk": "0.8.0-dev",
+    "appName": "Deki Store",
+    "storeTarget": "tactility-esp32s3"
+  },
+  "id": "tactility_esp32s3_release",
+  "provides": [
+    "tactility",
+    "wifi",
+    "spi"
+  ],
+  "requiresPackages": [
+    "deki-tactility-integration"
+  ],
+  "screenHeight": 240,
+  "screenWidth": 320
+}

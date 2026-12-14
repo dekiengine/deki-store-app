@@ -156,6 +156,79 @@ keys.
 The catalog is signed byte for byte. Publish the file exactly as it was
 signed: a tool that changes line ends changes the catalog.
 
+### Publishing in one step: publish_store.py
+
+After approving apps on the admin page, one command does the rest. On
+Windows, in PowerShell:
+
+```
+cd D:\Github\deki\deki-store-app\tools
+$env:CLOUDFLARE_API_TOKEN = "<your review token>"
+$env:DEKI_WEB_DEPLOY_HOOK = "<the website's deploy hook address>"
+python publish_store.py --workspace C:\store-review
+```
+
+It goes step by step and stops at the first one that fails, with what to
+do; nothing is pushed then.
+
+1. It takes in what you approved, as `store_review.py publish` does.
+2. It signs the new catalog with `store-sign sign`, checked against your
+   copy of the catalog published last (`--first` only for the very first).
+3. It reads the signed catalog back with `store-sign verify` and the public
+   keys the store app is built with (`src/store/StoreKeys.cpp`), as a
+   device would.
+4. It checks that every file the catalog lists is in the files folder, with
+   its size and SHA-256, and that nothing else is there.
+5. It shows what changes (apps added, updated and removed, and the new
+   catalog number) and asks **Publish? (y/n)**.
+6. On yes, it commits and pushes deki-store-files, and waits until
+   `store.dekiengine.com` serves the new catalog.
+7. It starts a build of the website. The website makes its store pages
+   from the catalog `store.dekiengine.com` serves, once it has checked its
+   signature (deki-web README, "The store pages"), so nothing is copied or
+   pushed to deki-web.
+
+The build is started through deki-web's deploy hook in Cloudflare (Workers
+Builds, deki-web, Settings, Builds, Deploy Hooks, for `main`). Its address
+works like a password, so keep it in `DEKI_WEB_DEPLOY_HOOK` and nowhere
+else; it is never printed. Without it, step 7 only says that the website
+shows the new catalog at its next build.
+
+Before step 1 it checks that deki-store-files is up to date with GitHub
+and has no other unpushed work that would go out with the store, and that
+`keys.json` in deki-store-files holds the same keys as the store app. Step 1
+marks the approved apps as published in the store's database, as `publish`
+always has; nothing else leaves your computer before you say yes.
+
+Saying no is safe: the signed catalog stays on your computer, and running
+the command again picks up where it stopped without signing again. For the
+store's very first catalog it reminds you to set
+`DEKI_STORE_SKIP_LIVE_CHECK=1` in Workers Builds first.
+
+One more setting in `review.json`, also given on the command line:
+`"signingKey"`, the key file to sign with (`--key`). `--store-sign` names the store-sign program when it is
+not `tools/build/store-sign`. Only store-sign reads the key file: the key is
+never printed or written anywhere else.
+
+The separate commands below still work as before.
+
+### The Store Admin app: store_admin.py
+
+The same work with buttons is the Store Admin app (`deki-store-admin`, a
+Deki project). Each button runs `tools/store_admin.py`, which does one step
+with the code above (`status`, `waiting`, `reject`, `remove`, `prepare`,
+`push-store`, `live`, `build-website`) and answers in JSON.
+Approving stays on the admin page, with the passkey: the app opens it in
+the browser, and `prepare` checks each approval's passkey signature as
+`publish` does. Each step after `prepare` checks the catalog again and that
+it is the one the owner was shown (`--expect`, its SHA-256), so a push never
+sends a catalog nobody saw.
+
+Tests (6): `python -m unittest test_store_admin` in `tools/`.
+
+Tests (16, with the real store-sign when it is built):
+`python -m unittest test_publish_store` in `tools/`.
+
 ## Reviewing uploads: store_review.py
 
 `tools/store_review.py` takes what developers send through the developer API
@@ -220,7 +293,7 @@ moves the sequence up by one and marks the upload approved. The catalog is
 then unsigned: sign it with `store-sign`, then commit and push the files
 folder. The tool never signs.
 
-Tests (37), against a stand-in for Cloudflare that runs the developer API's
+Tests (38), against a stand-in for Cloudflare that runs the developer API's
 own migrations in SQLite (deki-store-api beside this repository):
 `python -m unittest test_store_review` in `tools/`.
 

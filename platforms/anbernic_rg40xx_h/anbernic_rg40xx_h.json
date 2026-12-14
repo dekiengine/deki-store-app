@@ -9,6 +9,9 @@
   "family": "linux-arm64",
   "framework": "anbernic",
   "frameworkOptions": {
+    "appId": "com.dekiengine.store",
+    "appVersion": "1.0.0",
+    "appVersionCode": "1",
     "cpuFlags": "-mcpu=cortex-a53",
     "static": true,
     "storeTarget": "anbernic-rg40xxh",
