@@ -300,3 +300,9 @@ own migrations in SQLite (deki-store-api beside this repository):
 ## Community
 
 Questions, ideas and what you made with Deki: [the Deki Discord](https://dekiengine.com/discord/).
+
+## Credits and licence
+
+The code is under the Apache License 2.0 (`LICENSE`). The Inter and
+JetBrains Mono fonts are under the SIL Open Font License 1.1 (`LICENSES/`).
+See [CREDITS.md](CREDITS.md).
